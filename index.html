@@ -1,0 +1,3591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>时轮传闻 - Chronicles of the Wheel</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    font-family: "Times New Roman", "Georgia", serif;
+}
+
+#game-container {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: center center;
+    overflow: hidden;
+}
+
+/* 开场提醒界面 - 整幅叠加 */
+#reminder-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-color: #1a1510;
+    background-image: url('reminder.jpg');
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+    z-index: 2000;
+    opacity: 1;
+    transition: opacity 1.5s ease-out;
+}
+
+#reminder-overlay.fade-out {
+    opacity: 0;
+}
+
+/* 开发者跳过按钮 */
+#dev-skip-btn {
+    position: absolute;
+    left: 20px;
+    top: 20px;
+    width: 120px;
+    height: 60px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fef3c7;
+    font-size: 24px;
+    border: 2px solid rgba(254, 243, 199, 0.5);
+    border-radius: 8px;
+    z-index: 3000;
+    display: none;
+    cursor: pointer;
+    font-family: serif;
+    letter-spacing: 2px;
+}
+
+#dev-skip-btn.show {
+    display: block;
+}
+
+/* 游戏开始界面 - 黑色背景层 */
+#start-screen-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-color: #000;
+    z-index: 1999;
+    display: none;
+    opacity: 1;
+    transition: opacity 0.6s ease-in-out;
+    pointer-events: none;
+}
+
+#start-screen-overlay.show {
+    display: block;
+    pointer-events: auto;
+}
+
+#start-screen-overlay.fade-out {
+    opacity: 0;
+}
+
+/* 游戏开始界面 - 图片层（从黑幕中渐显/淡出） */
+#start-screen-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-image: url('start_screen.jpg');
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 0.6s ease-in-out;
+}
+
+#start-screen-image.show {
+    opacity: 1;
+}
+
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    display: none;
+}
+
+.screen.active {
+    display: block;
+}
+
+#main-menu {
+    background-color: #1a1510;
+    background-image: url('bg_main.jpg');
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+/* 打字机输入框 - 整幅叠加，常态显示 */
+#typewriter-input-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-image: url('typewriter_input.png');
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+    z-index: 20;
+    pointer-events: none;
+}
+
+#typewriter-input-hitbox {
+    position: absolute;
+    left: 631.93px;
+    top: 144.71px;
+    width: 531.1px;
+    height: 56.03px;
+    z-index: 21;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+}
+
+#typewriter-input-text {
+    position: absolute;
+    left: 661.93px;
+    top: 152.71px;
+    width: 470px;
+    height: 40px;
+    font-family: 'Courier New', monospace;
+    font-size: 26px;
+    color: #3a2a1a;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    z-index: 22;
+    pointer-events: none;
+}
+
+#typewriter-cursor-standby {
+    position: absolute;
+    width: 12px;
+    height: 26px;
+    background: #3a2a1a;
+    animation: cursorBlink 0.8s infinite;
+    z-index: 22;
+    pointer-events: none;
+}
+
+@keyframes cursorBlink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+}
+
+/* 打字机键盘面板 - 占约一半屏幕高度，不超出边界 */
+#typewriter-panel {
+    position: absolute;
+    left: 260px;
+    top: 560px;
+    width: 1400px;
+    height: 500px;
+    background: linear-gradient(145deg, #5c4a3d, #3d2e24);
+    padding: 25px 35px;
+    border-radius: 20px;
+    box-shadow: 0 20px 70px rgba(0,0,0,0.6), inset 0 4px 0 rgba(255,255,255,0.12);
+    z-index: 100;
+    display: none;
+    box-sizing: border-box;
+}
+
+#typewriter-panel.show {
+    display: block;
+}
+
+/* 打字机显示区域 */
+#typewriter-display {
+    width: 100%;
+    height: 100px;
+    background: #f5f5dc;
+    border: 12px solid #4a3728;
+    border-radius: 10px;
+    margin-bottom: 25px;
+    padding: 18px 25px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4), inset 0 0 20px rgba(0,0,0,0.1);
+}
+
+#typewriter-display-text {
+    font-family: 'Courier New', monospace;
+    font-size: 44px;
+    color: #2c1810;
+    letter-spacing: 3px;
+    word-break: break-all;
+    width: 100%;
+    line-height: 1.2;
+}
+
+/* 打字机键盘 - 按键 */
+.typewriter-keyboard-large {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.keyboard-row-large {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.key-large {
+    width: 95px;
+    height: 82px;
+    background: linear-gradient(145deg, #f0f0f0, #d0d0d0);
+    border: none;
+    border-radius: 12px;
+    font-family: 'Courier New', monospace;
+    font-size: 36px;
+    font-weight: bold;
+    color: #2c2c2c;
+    cursor: pointer;
+    box-shadow: 0 8px 0 #8a8a8a, 0 12px 22px rgba(0,0,0,0.4);
+    transition: all 0.08s ease;
+    position: relative;
+    top: 0;
+}
+
+.key-large:hover {
+    background: linear-gradient(145deg, #ffffff, #e0e0e0);
+}
+
+.key-large:active, .key-large.pressed {
+    box-shadow: 0 2px 0 #8a8a8a, 0 5px 10px rgba(0,0,0,0.4);
+    position: relative;
+    top: 6px;
+    background: linear-gradient(145deg, #d0d0d0, #b0b0b0);
+}
+
+.space-key-large {
+    width: 560px;
+}
+
+.backspace-key {
+    width: 110px;
+    font-size: 30px;
+    background: linear-gradient(145deg, #e8c8a8, #c8a882);
+    box-shadow: 0 8px 0 #8a6a4a, 0 12px 22px rgba(0,0,0,0.4);
+}
+
+.backspace-key:active, .backspace-key.pressed {
+    box-shadow: 0 2px 0 #8a6a4a, 0 5px 10px rgba(0,0,0,0.4);
+}
+
+.enter-key {
+    width: 170px;
+    font-size: 30px;
+    background: linear-gradient(145deg, #c8a878, #a88858);
+    color: #fff;
+    box-shadow: 0 8px 0 #6a4a2a, 0 12px 22px rgba(0,0,0,0.4);
+}
+
+.enter-key:active, .enter-key.pressed {
+    box-shadow: 0 2px 0 #6a4a2a, 0 5px 10px rgba(0,0,0,0.4);
+}
+
+/* 选项框1 - 整幅叠加 */
+#choice1-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-image: url('choice1.png');
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+#choice1-layer.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#choice1-hitbox {
+    position: absolute;
+    left: 600.9px;
+    top: 880px;
+    width: 282.76px;
+    height: 70px;
+    z-index: 31;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+}
+
+.choice-text-1 {
+    position: absolute;
+    left: 600.9px;
+    top: 914.12px;
+    width: 282.76px;
+    height: 30px;
+    font-size: 32px;
+    color: #2c1810;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 2px;
+    z-index: 32;
+    pointer-events: none;
+    transform: translateY(-50%);
+    font-weight: bold;
+    text-shadow: 0 1px 2px rgba(255,240,200,0.3);
+}
+
+/* 选项框2 - 整幅叠加 */
+#choice2-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-image: url('choice2.png');
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+#choice2-layer.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.choice-text-2a {
+    position: absolute;
+    left: 600.9px;
+    top: 914.12px;
+    width: 282.76px;
+    height: 30px;
+    font-size: 32px;
+    color: #2c1810;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 2px;
+    z-index: 32;
+    pointer-events: none;
+    transform: translateY(-50%);
+    font-weight: bold;
+    text-shadow: 0 1px 2px rgba(255,240,200,0.3);
+}
+
+.choice-text-2b {
+    position: absolute;
+    left: 1028.57px;
+    top: 913.34px;
+    width: 282.43px;
+    height: 30px;
+    font-size: 32px;
+    color: #2c1810;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 2px;
+    z-index: 32;
+    pointer-events: none;
+    transform: translateY(-50%);
+    font-weight: bold;
+    text-shadow: 0 1px 2px rgba(255,240,200,0.3);
+}
+
+/* 黑屏闪动 */
+#black-flash {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background: #000;
+    z-index: 3000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+
+#black-flash.show {
+    opacity: 1;
+}
+
+/* 卜柯肖像 */
+#portrait-buke {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-image: url('portrait_buke_new.png');
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+    pointer-events: none;
+    z-index: 15;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+#portrait-buke.show {
+    opacity: 1;
+}
+
+/* 卜柯姓名框 */
+#name-buke {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-image: url('name_buke.png');
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+    pointer-events: none;
+    z-index: 16;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+#name-buke.show {
+    opacity: 1;
+}
+
+/* 素材纸 */
+#paper-material {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-image: url('paper_material_2.png');
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+    pointer-events: none;
+    z-index: 9;
+    opacity: 0;
+    transform: translateY(-100px);
+    transition: opacity 1s ease, transform 1s ease;
+}
+
+#paper-material.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* 素材纸热区 - 优先级高于秘契按钮 */
+#paper-material-hitbox {
+    position: absolute;
+    left: 1392.94px;
+    top: 352.25px;
+    width: 207.06px;
+    height: 263.53px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    z-index: 200;
+    opacity: 0;
+    display: none;
+}
+
+#paper-material-hitbox.show {
+    display: block;
+}
+
+/* 信纸大图查看层 */
+#letter-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 500;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    overflow: hidden;
+}
+
+#letter-overlay.show {
+    display: block;
+    opacity: 1;
+}
+
+#letter-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-image: url('letter_mission1.png');
+    background-size: 1920px 1080px;
+    background-position: center;
+    background-repeat: no-repeat;
+    transform-origin: center center;
+    transform: scale(0.7);
+    transition: transform 0.2s ease;
+    pointer-events: none;
+}
+
+#letter-overlay.show #letter-image {
+    transform: scale(0.7);
+}
+
+/* 对话文本框区域 - 聊天模式 */
+#dialog-container {
+    position: absolute;
+    left: 525px;
+    top: 465px;
+    width: 793px;
+    height: 326px;
+    z-index: 25;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: none;
+    scrollbar-width: thin;
+    scrollbar-color: #8B7355 #2a1f14;
+}
+
+#dialog-container::-webkit-scrollbar {
+    width: 8px;
+}
+
+#dialog-container::-webkit-scrollbar-track {
+    background: #2a1f14;
+    border-radius: 4px;
+}
+
+#dialog-container::-webkit-scrollbar-thumb {
+    background: #8B7355;
+    border-radius: 4px;
+}
+
+#dialog-container.show {
+    display: block;
+}
+
+/* 对话消息气泡 */
+.dialog-msg {
+    position: relative;
+    width: 793px;
+    margin-bottom: 15px;
+    min-height: 90px;
+    background-image: url('textbox_default.png');
+    background-size: 1920px 1080px;
+    background-position: -525px -465px;
+    background-repeat: no-repeat;
+    padding: 20px 60px 20px 75px;
+    box-sizing: border-box;
+    color: #2c1810;
+    font-size: 32px;
+    line-height: 1.5;
+    letter-spacing: 2px;
+}
+
+.dialog-msg.narrator {
+    color: #6a5040;
+    font-style: italic;
+}
+
+/* 对话文本框区域 - 聊天模式 */
+#dialog-container {
+    position: absolute;
+    left: 525px;
+    top: 465px;
+    width: 793px;
+    height: 326px;
+    z-index: 25;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: none;
+}
+
+#dialog-container.show {
+    display: block;
+}
+
+/* 自定义滚动条滑块 - 可拖动 */
+#dialog-container::-webkit-scrollbar {
+    width: 45px;
+}
+
+#dialog-container::-webkit-scrollbar-track {
+    background: rgba(80, 60, 40, 0.3);
+    border-radius: 22px;
+    margin: 5px 0;
+}
+
+#dialog-container::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #c8a878, #a07850);
+    border-radius: 22px;
+    border: 5px solid rgba(80, 60, 40, 0.3);
+    min-height: 80px;
+    cursor: grab;
+}
+
+#dialog-container::-webkit-scrollbar-thumb:active {
+    cursor: grabbing;
+    background: linear-gradient(180deg, #d8b888, #b08860);
+}
+
+#dialog-container::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* 提示框 */
+.tooltip-box {
+    position: absolute;
+    left: 525px;
+    top: 465px;
+    width: 793px;
+    height: 90px;
+    z-index: 300;
+    background-image: url('tooltip_box.png');
+    background-size: 1920px 1080px;
+    background-position: -525px -465px;
+    background-repeat: no-repeat;
+    padding: 20px 60px 20px 75px;
+    box-sizing: border-box;
+    color: #fef3c7;
+    font-size: 32px;
+    line-height: 1.5;
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    transform: scaleX(0);
+    transform-origin: center center;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+
+.tooltip-box.show {
+    opacity: 1;
+    transform: scaleX(1);
+}
+
+/* 信纸提示框 - 居中 */
+#letter-tooltip {
+    left: 525px;
+    top: 150px;
+    z-index: 600;
+    justify-content: center;
+}
+
+/* 按钮样式 */
+.menu-btn-img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+    opacity: 0.75;
+    transition: opacity 0.2s ease, filter 0.2s ease, transform 0.15s ease;
+    animation: btnBreath 2.5s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.menu-btn-img.highlight {
+    opacity: 1;
+    filter: brightness(1.3) drop-shadow(0 0 25px rgba(255, 200, 80, 0.6));
+    animation: none;
+}
+
+.menu-btn-img.pressed {
+    opacity: 1;
+    filter: brightness(1.45) drop-shadow(0 0 35px rgba(255, 200, 80, 0.7));
+    transform: scale(0.98);
+    animation: none;
+}
+
+@keyframes btnBreath {
+    0%, 100% { opacity: 0.7; }
+    50% { opacity: 0.92; }
+}
+
+#btn-shilun-img {
+    background-image: url('btn_miqi.png');
+    z-index: 3;
+}
+
+#btn-wangkan-img {
+    background-image: url('btn_shilun.png');
+    z-index: 2;
+    animation-delay: 0.5s;
+}
+
+#btn-miqi-img {
+    background-image: url('btn_wangkan.png');
+    z-index: 3;
+    animation-delay: 1s;
+}
+
+.menu-btn {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+#btn-shilun {
+    clip-path: polygon(4.3% 27%, 32.7% 27%, 32.7% 42.4%, 4.3% 42.4%);
+    z-index: 13;
+}
+
+#btn-wangkan {
+    clip-path: polygon(27.7% 63.7%, 64.7% 63.7%, 64.7% 89.3%, 27.7% 89.3%);
+    z-index: 12;
+}
+
+#btn-miqi {
+    clip-path: polygon(70.7% 52.6%, 90.7% 52.6%, 90.7% 86.5%, 70.7% 86.5%);
+    z-index: 13;
+}
+
+#char-hand {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-image: url('char_hand_v2.png');
+    background-size: 1920px 1080px;
+    background-repeat: no-repeat;
+    background-position: center;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+    transform: translateY(0);
+    transition: opacity 0.8s ease, transform 1s ease-out;
+}
+
+#char-hand.show {
+    opacity: 1;
+}
+
+/* 手的热区 */
+#char-hand-hitbox {
+    position: absolute;
+    left: 1496.47px;
+    top: 16.57px;
+    width: 301.18px;
+    height: 451.76px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    z-index: 15;
+    display: none;
+}
+
+#char-hand-hitbox.show {
+    display: block;
+}
+
+.back-btn {
+    position: absolute;
+    top: 42px;
+    left: 42px;
+    width: 126px;
+    height: 70px;
+    background: rgba(40, 30, 20, 0.9);
+    border: 2px solid #8B7355;
+    border-radius: 8px;
+    color: #D4C4A8;
+    font-size: 25px;
+    cursor: pointer;
+    z-index: 100;
+    font-family: "Times New Roman", serif;
+    letter-spacing: 3px;
+    transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+    background: rgba(60, 45, 30, 0.95);
+    border-color: #B8A07A;
+    transform: scale(1.05);
+}
+
+.back-btn:active {
+    transform: scale(0.95);
+}
+
+.story-screen {
+    background: linear-gradient(135deg, #2a1f14 0%, #1a1208 50%, #0f0a04 100%);
+    color: #D4C4A8;
+}
+
+.story-title {
+    position: absolute;
+    top: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 56px;
+    color: #E8D5B0;
+    text-shadow: 0 0 21px rgba(212, 175, 55, 0.5);
+    letter-spacing: 8px;
+    font-family: "Times New Roman", serif;
+    font-weight: bold;
+}
+
+.story-subtitle {
+    position: absolute;
+    top: 168px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 25px;
+    color: #A08060;
+    letter-spacing: 6px;
+    font-style: italic;
+}
+
+.dialog-box {
+    position: absolute;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1540px;
+    height: 336px;
+    background: linear-gradient(180deg, rgba(30, 22, 14, 0.92), rgba(20, 14, 8, 0.95));
+    border: 3px solid #8B7355;
+    border-radius: 14px;
+    padding: 42px 56px;
+    color: #E8D5B0;
+    font-size: 34px;
+    line-height: 1.6;
+    letter-spacing: 1.5px;
+    overflow: hidden;
+    box-shadow: 0 0 42px rgba(0,0,0,0.5), inset 0 0 28px rgba(139, 115, 85, 0.1);
+}
+
+.dialog-text {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    text-align: left;
+    padding-left: 14px;
+}
+
+.dialog-continue {
+    position: absolute;
+    bottom: 28px;
+    right: 56px;
+    font-size: 22px;
+    color: #B8A07A;
+    animation: blink 1.2s ease-in-out infinite;
+}
+
+@keyframes blink {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+}
+
+.wangkan-screen {
+    background: linear-gradient(135deg, #1a0f05 0%, #2a1810 50%, #1a0f05 100%);
+}
+
+.wangkan-title {
+    position: absolute;
+    top: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 63px;
+    color: #E8D5B0;
+    text-shadow: 0 0 28px rgba(212, 175, 55, 0.4);
+    letter-spacing: 14px;
+    font-weight: bold;
+}
+
+.story-list {
+    position: absolute;
+    top: 224px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1400px;
+    display: flex;
+    justify-content: space-around;
+    gap: 42px;
+}
+
+.story-card {
+    position: relative;
+    width: 392px;
+    height: 560px;
+    background: linear-gradient(180deg, rgba(50, 35, 20, 0.8), rgba(30, 20, 10, 0.9));
+    border: 2px solid #8B7355;
+    border-radius: 11px;
+    padding: 35px 28px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: #D4C4A8;
+}
+
+.story-card:hover {
+    transform: translateY(-14px);
+    border-color: #D4AF37;
+    box-shadow: 0 14px 42px rgba(212, 175, 55, 0.3);
+}
+
+.story-card:active {
+    transform: translateY(-7px);
+}
+
+.story-card-title {
+    font-size: 34px;
+    color: #E8D5B0;
+    text-align: center;
+    margin-bottom: 21px;
+    font-weight: bold;
+    letter-spacing: 3px;
+}
+
+.story-card-divider {
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #8B7355, transparent);
+    margin-bottom: 21px;
+}
+
+.story-card-desc {
+    font-size: 21px;
+    line-height: 1.8;
+    color: #B8A07A;
+    text-align: center;
+}
+
+.story-card-tag {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 17px;
+    color: #D4AF37;
+    letter-spacing: 3px;
+}
+
+.miqi-screen {
+    background: linear-gradient(135deg, #0a0f1a 0%, #1a1a2e 50%, #0f0a1a 100%);
+}
+
+.battle-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+}
+
+.enemy-area {
+    position: absolute;
+    top: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+}
+
+.enemy-name {
+    font-size: 39px;
+    color: #FF6B6B;
+    text-shadow: 0 0 14px rgba(255, 107, 107, 0.5);
+    margin-bottom: 14px;
+    letter-spacing: 4px;
+    font-weight: bold;
+}
+
+.hp-bar-container {
+    width: 560px;
+    height: 35px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid #8B7355;
+    border-radius: 18px;
+    overflow: hidden;
+    margin: 0 auto;
+    position: relative;
+}
+
+.hp-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #c0392b, #e74c3c);
+    transition: width 0.5s ease;
+}
+
+.hp-text {
+    font-size: 20px;
+    color: #fff;
+    text-align: center;
+    width: 100%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-shadow: 1px 1px 2px #000;
+    line-height: 1;
+}
+
+.player-area {
+    position: absolute;
+    bottom: 294px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+}
+
+.player-name {
+    font-size: 39px;
+    color: #6BB5FF;
+    text-shadow: 0 0 14px rgba(107, 181, 255, 0.5);
+    margin-bottom: 14px;
+    letter-spacing: 4px;
+    font-weight: bold;
+}
+
+.player-hp-bar-container {
+    width: 560px;
+    height: 35px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid #8B7355;
+    border-radius: 18px;
+    overflow: hidden;
+    margin: 0 auto;
+    position: relative;
+}
+
+.player-hp-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #27ae60, #2ecc71);
+    transition: width 0.5s ease;
+}
+
+.mana-bar-container {
+    width: 420px;
+    height: 25px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #4a6fa5;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 11px auto 0;
+    position: relative;
+}
+
+.mana-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #2980b9, #3498db);
+    transition: width 0.3s ease;
+}
+
+.mana-text {
+    font-size: 15px;
+    color: #fff;
+    text-align: center;
+    width: 100%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-shadow: 1px 1px 2px #000;
+    line-height: 1;
+}
+
+.hand-cards {
+    position: absolute;
+    bottom: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 21px;
+}
+
+.card {
+    width: 182px;
+    height: 266px;
+    border-radius: 11px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    border: 3px solid;
+    box-shadow: 0 7px 21px rgba(0,0,0,0.5);
+}
+
+.card:hover {
+    transform: translateY(-28px) scale(1.05);
+}
+
+.card:active {
+    transform: translateY(-14px) scale(0.98);
+}
+
+.card.attack {
+    background: linear-gradient(180deg, #4a1515, #2a0a0a);
+    border-color: #c0392b;
+}
+
+.card.defense {
+    background: linear-gradient(180deg, #15304a, #0a1a2a);
+    border-color: #2980b9;
+}
+
+.card.mystic {
+    background: linear-gradient(180deg, #3a154a, #1a0a2a);
+    border-color: #8e44ad;
+}
+
+.card-cost {
+    position: absolute;
+    top: 11px;
+    left: 11px;
+    width: 35px;
+    height: 35px;
+    background: rgba(0,0,0,0.5);
+    border-radius: 50%;
+    font-size: 20px;
+    color: #FFD700;
+    text-align: center;
+    line-height: 35px;
+    font-weight: bold;
+}
+
+.card-name {
+    position: absolute;
+    top: 63px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 22px;
+    color: #fff;
+    text-align: center;
+    font-weight: bold;
+    width: 100%;
+    letter-spacing: 1.5px;
+}
+
+.card-value {
+    position: absolute;
+    top: 112px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 50px;
+    color: #fff;
+    text-align: center;
+    font-weight: bold;
+    text-shadow: 0 0 14px rgba(255,255,255,0.3);
+    width: 100%;
+}
+
+.card-desc {
+    position: absolute;
+    bottom: 21px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 15px;
+    color: rgba(255,255,255,0.8);
+    text-align: center;
+    width: 80%;
+    line-height: 1.4;
+}
+
+.battle-log {
+    position: absolute;
+    top: 245px;
+    left: 105px;
+    width: 350px;
+    height: 420px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid #8B7355;
+    border-radius: 8px;
+    padding: 21px;
+    color: #D4C4A8;
+    font-size: 18px;
+    line-height: 1.6;
+    overflow-y: auto;
+}
+
+.battle-log-title {
+    font-size: 22px;
+    color: #E8D5B0;
+    margin-bottom: 14px;
+    text-align: center;
+    letter-spacing: 3px;
+    font-weight: bold;
+}
+
+.battle-turn {
+    position: absolute;
+    top: 245px;
+    right: 105px;
+    width: 280px;
+    text-align: center;
+}
+
+.turn-indicator {
+    font-size: 34px;
+    color: #D4AF37;
+    text-shadow: 0 0 14px rgba(212, 175, 55, 0.5);
+    letter-spacing: 6px;
+    margin-bottom: 21px;
+    font-weight: bold;
+}
+
+.end-turn-btn {
+    width: 210px;
+    height: 70px;
+    background: linear-gradient(180deg, #6B4226, #4a2e1a);
+    border: 2px solid #B8860B;
+    border-radius: 11px;
+    color: #FFD700;
+    font-size: 25px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 4px;
+    transition: all 0.2s ease;
+}
+
+.end-turn-btn:hover {
+    background: linear-gradient(180deg, #8B5A2B, #6B4226);
+    transform: scale(1.05);
+}
+
+.end-turn-btn:active {
+    transform: scale(0.95);
+}
+
+.end-turn-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.damage-number {
+    position: absolute;
+    font-size: 56px;
+    font-weight: bold;
+    pointer-events: none;
+    z-index: 50;
+    animation: damageFloat 1s ease-out forwards;
+}
+
+.damage-number.enemy-dmg {
+    color: #FF6B6B;
+    text-shadow: 0 0 14px rgba(255, 107, 107, 0.8);
+}
+
+.damage-number.player-dmg {
+    color: #6BB5FF;
+    text-shadow: 0 0 14px rgba(107, 181, 255, 0.8);
+}
+
+.game-over {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 200;
+    background: rgba(0,0,0,0.7);
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.game-over-text {
+    font-size: 84px;
+    margin-bottom: 42px;
+    letter-spacing: 14px;
+    font-weight: bold;
+}
+
+.game-over-text.win {
+    color: #D4AF37;
+    text-shadow: 0 0 42px rgba(212, 175, 55, 0.8);
+}
+
+.game-over-text.lose {
+    color: #c0392b;
+    text-shadow: 0 0 42px rgba(192, 57, 43, 0.8);
+}
+
+.restart-btn {
+    width: 280px;
+    height: 84px;
+    background: linear-gradient(180deg, #6B4226, #4a2e1a);
+    border: 3px solid #B8860B;
+    border-radius: 14px;
+    color: #FFD700;
+    font-size: 31px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 6px;
+    transition: all 0.2s ease;
+}
+
+.restart-btn:hover {
+    transform: scale(1.05);
+}
+
+.restart-btn:active {
+    transform: scale(0.95);
+}
+
+@keyframes damageFloat {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-70px) scale(1.5); }
+}
+
+.shake {
+    animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(-50%); }
+    25% { transform: translateX(calc(-50% - 14px)); }
+    75% { transform: translateX(calc(-50% + 14px)); }
+}
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <button id="dev-skip-btn">跳过剧情</button>
+  <div id="reminder-overlay"></div>
+  <div id="start-screen-overlay">
+    <div id="start-screen-image"></div>
+  </div>
+  <div id="black-flash"></div>
+
+  <div id="main-menu" class="screen active">
+    <div id="btn-shilun-img" class="menu-btn-img"></div>
+    <div id="btn-wangkan-img" class="menu-btn-img"></div>
+    <div id="btn-miqi-img" class="menu-btn-img"></div>
+    <button id="btn-shilun" class="menu-btn"></button>
+    <button id="btn-wangkan" class="menu-btn"></button>
+    <button id="btn-miqi" class="menu-btn"></button>
+    
+    <!-- 卜柯肖像 -->
+    <div id="portrait-buke"></div>
+    
+    <!-- 卜柯姓名框 -->
+    <div id="name-buke"></div>
+    
+    <!-- 素材纸 -->
+    <div id="paper-material"></div>
+    <button id="paper-material-hitbox"></button>
+    
+    <!-- 卜柯的手 -->
+    <div id="char-hand"></div>
+    <button id="char-hand-hitbox"></button>
+    
+    <!-- 提示框 -->
+    <div id="hand-tooltip" class="tooltip-box">卜柯：怎么，想摸我的手？你很想我？</div>
+    
+    <!-- 打字机输入框 - 整幅叠加，常态显示 -->
+    <div id="typewriter-input-layer"></div>
+    <div id="typewriter-input-text"></div>
+    <div id="typewriter-cursor-standby"></div>
+    <button id="typewriter-input-hitbox"></button>
+    
+    <!-- 选项框1 - 整幅叠加 -->
+    <div id="choice1-layer"></div>
+    <div id="choice-text-1" class="choice-text-1"></div>
+    <button id="choice1-hitbox"></button>
+    
+    <!-- 选项框2 - 整幅叠加 -->
+    <div id="choice2-layer"></div>
+    <div id="choice-text-2a" class="choice-text-2a"></div>
+    <div id="choice-text-2b" class="choice-text-2b"></div>
+    
+    <!-- 对话文本框容器 -->
+    <div id="dialog-container"></div>
+    
+    <!-- 打字机键盘面板 -->
+    <div id="typewriter-panel">
+      <div id="typewriter-display">
+        <div id="typewriter-display-text"></div>
+      </div>
+      <div class="typewriter-keyboard-large" id="keyboard-large">
+        <div class="keyboard-row-large">
+          <button class="key-large" data-key="Q">q</button>
+          <button class="key-large" data-key="W">w</button>
+          <button class="key-large" data-key="E">e</button>
+          <button class="key-large" data-key="R">r</button>
+          <button class="key-large" data-key="T">t</button>
+          <button class="key-large" data-key="Y">y</button>
+          <button class="key-large" data-key="U">u</button>
+          <button class="key-large" data-key="I">i</button>
+          <button class="key-large" data-key="O">o</button>
+          <button class="key-large" data-key="P">p</button>
+        </div>
+        <div class="keyboard-row-large">
+          <button class="key-large" data-key="A">a</button>
+          <button class="key-large" data-key="S">s</button>
+          <button class="key-large" data-key="D">d</button>
+          <button class="key-large" data-key="F">f</button>
+          <button class="key-large" data-key="G">g</button>
+          <button class="key-large" data-key="H">h</button>
+          <button class="key-large" data-key="J">j</button>
+          <button class="key-large" data-key="K">k</button>
+          <button class="key-large" data-key="L">l</button>
+        </div>
+        <div class="keyboard-row-large">
+          <button class="key-large shift-key" data-key="SHIFT">↑</button>
+          <button class="key-large" data-key="Z">z</button>
+          <button class="key-large" data-key="X">x</button>
+          <button class="key-large" data-key="C">c</button>
+          <button class="key-large" data-key="V">v</button>
+          <button class="key-large" data-key="B">b</button>
+          <button class="key-large" data-key="N">n</button>
+          <button class="key-large" data-key="M">m</button>
+          <button class="key-large backspace-key" data-key="BACKSPACE">←</button>
+        </div>
+        <div class="keyboard-row-large">
+          <button class="key-large space-key-large" data-key=" ">空格</button>
+          <button class="key-large enter-key" data-key="ENTER">确认</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 信纸大图查看层 -->
+    <div id="letter-overlay">
+      <div id="letter-image"></div>
+      <div id="letter-tooltip" class="tooltip-box">可以双指缩小放大查看</div>
+    </div>
+  </div>
+
+  <div id="shilun-screen" class="screen story-screen">
+    <button class="back-btn" onclick="playClickSound(); goToScreen('main-menu')">返回</button>
+    <div class="story-title">时轮传闻</div>
+    <div class="story-subtitle">Chronicles of the Wheel</div>
+    <div class="dialog-box" id="shilun-dialog">
+      <div class="dialog-text" id="shilun-text"></div>
+      <div class="dialog-continue" id="shilun-continue" style="display:none;">▼ 继续</div>
+    </div>
+  </div>
+
+  <div id="wangkan-screen" class="screen wangkan-screen">
+    <button class="back-btn" onclick="playClickSound(); goToScreen('main-menu')">返回</button>
+    <div class="wangkan-title">往 刊</div>
+    <div class="story-list">
+      <div class="story-card" onclick="playClickSound(); openStory('silver')">
+        <div class="story-card-title">银血之冬</div>
+        <div class="story-card-divider"></div>
+        <div class="story-card-desc">冯·哈特曼家族的<br>北方银质血脉的<br>冰封往事</div>
+        <div class="story-card-tag">银血家族</div>
+      </div>
+      <div class="story-card" onclick="playClickSound(); openStory('gold')">
+        <div class="story-card-title">绯金之影</div>
+        <div class="story-card-divider"></div>
+        <div class="story-card-desc">德·罗莎家族的<br>南方绯金血脉的<br>炽热阴谋</div>
+        <div class="story-card-tag">绯金家族</div>
+      </div>
+      <div class="story-card" onclick="playClickSound(); openStory('towers')">
+        <div class="story-card-title">双塔对峙</div>
+        <div class="story-card-divider"></div>
+        <div class="story-card-desc">两大家族百年世仇<br>谁将在时轮之中<br>写下终章</div>
+        <div class="story-card-tag">家族秘史</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="story-detail-screen" class="screen story-screen">
+    <button class="back-btn" onclick="playClickSound(); goToScreen('wangkan-screen')">返回</button>
+    <div class="story-title" id="story-detail-title">故事标题</div>
+    <div class="dialog-box" id="story-detail-dialog">
+      <div class="dialog-text" id="story-detail-text"></div>
+      <div class="dialog-continue" id="story-detail-continue" style="display:none;">▼ 继续</div>
+    </div>
+  </div>
+
+  <div id="miqi-screen" class="screen miqi-screen">
+    <button class="back-btn" onclick="playClickSound(); goToScreen('main-menu'); initBattle();">返回</button>
+    <div class="battle-area" id="battle-area">
+      <div class="enemy-area" id="enemy-area">
+        <div class="enemy-name">德·罗莎 伯爵</div>
+        <div class="hp-bar-container">
+          <div class="hp-bar" id="enemy-hp-bar" style="width:100%"></div>
+          <div class="hp-text" id="enemy-hp-text">100 / 100</div>
+        </div>
+      </div>
+
+      <div class="battle-log">
+        <div class="battle-log-title">战斗日志</div>
+        <div id="battle-log-content"></div>
+      </div>
+
+      <div class="battle-turn">
+        <div class="turn-indicator" id="turn-indicator">第 1 回合</div>
+        <button class="end-turn-btn" id="end-turn-btn" onclick="playClickSound(); endTurn()">结束回合</button>
+      </div>
+
+      <div class="player-area" id="player-area">
+        <div class="player-name">冯·哈特曼 子爵</div>
+        <div class="player-hp-bar-container">
+          <div class="player-hp-bar" id="player-hp-bar" style="width:100%"></div>
+          <div class="hp-text" id="player-hp-text">100 / 100</div>
+        </div>
+        <div class="mana-bar-container">
+          <div class="mana-bar" id="player-mana-bar" style="width:100%"></div>
+          <div class="mana-text" id="player-mana-text">3 / 3</div>
+        </div>
+      </div>
+
+      <div class="hand-cards" id="hand-cards"></div>
+    </div>
+    <div class="game-over" id="game-over" style="display:none;">
+      <div class="game-over-text" id="game-over-text"></div>
+      <button class="restart-btn" onclick="playClickSound(); initBattle()">再战一局</button>
+    </div>
+  </div>
+
+</div>
+<script>
+var AudioCtx = window.AudioContext || window.webkitAudioContext;
+var audioCtx = null;
+var audioEnabled = false;
+var activeSounds = [];
+
+function stopAllTypewriterSounds() {
+  for (var i = activeSounds.length - 1; i >= 0; i--) {
+    var snd = activeSounds[i];
+    try {
+      if (snd.source) snd.source.stop();
+      if (snd.osc) snd.osc.stop();
+      if (snd.gain) {
+        snd.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+        snd.gain.gain.setValueAtTime(0, audioCtx.currentTime);
+      }
+      if (snd.oscGain) {
+        snd.oscGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        snd.oscGain.gain.setValueAtTime(0, audioCtx.currentTime);
+      }
+    } catch(e) {}
+  }
+  activeSounds = [];
+}
+
+function initAudio() {
+  if (!audioCtx) {
+    try {
+      audioCtx = new AudioCtx();
+    } catch(e) {
+      return;
+    }
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  audioEnabled = true;
+}
+
+function playSound(type) {
+  if (!audioEnabled) initAudio();
+  if (!audioCtx) return;
+
+  var now = audioCtx.currentTime;
+
+  switch(type) {
+    case 'click':
+      var noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.08, audioCtx.sampleRate);
+      var noiseData = noiseBuffer.getChannelData(0);
+      for (var i = 0; i < noiseData.length; i++) {
+        noiseData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / noiseData.length, 3);
+      }
+      var noiseSrc = audioCtx.createBufferSource();
+      noiseSrc.buffer = noiseBuffer;
+      var bandpass = audioCtx.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.frequency.value = 2500;
+      bandpass.Q.value = 1.5;
+      var clickGain = audioCtx.createGain();
+      clickGain.gain.setValueAtTime(0.25, now);
+      clickGain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+      noiseSrc.connect(bandpass);
+      bandpass.connect(clickGain);
+      clickGain.connect(audioCtx.destination);
+      noiseSrc.start(now);
+      noiseSrc.stop(now + 0.08);
+      var clickOsc = audioCtx.createOscillator();
+      var clickOscGain = audioCtx.createGain();
+      clickOsc.type = 'square';
+      clickOsc.frequency.setValueAtTime(1200, now);
+      clickOsc.frequency.exponentialRampToValueAtTime(600, now + 0.04);
+      clickOscGain.gain.setValueAtTime(0.08, now);
+      clickOscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      clickOsc.connect(clickOscGain);
+      clickOscGain.connect(audioCtx.destination);
+      clickOsc.start(now);
+      clickOsc.stop(now + 0.05);
+      break;
+    case 'typewriter':
+      var twNoise = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.04, audioCtx.sampleRate);
+      var twData = twNoise.getChannelData(0);
+      for (var j = 0; j < twData.length; j++) {
+        twData[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / twData.length, 4);
+      }
+      var twSrc = audioCtx.createBufferSource();
+      twSrc.buffer = twNoise;
+      var twFilter = audioCtx.createBiquadFilter();
+      twFilter.type = 'highpass';
+      twFilter.frequency.value = 2000;
+      var twGain = audioCtx.createGain();
+      twGain.gain.setValueAtTime(0.12 + Math.random() * 0.05, now);
+      twGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      twSrc.connect(twFilter);
+      twFilter.connect(twGain);
+      twGain.connect(audioCtx.destination);
+      twSrc.start(now);
+      twSrc.stop(now + 0.04);
+      var twOsc = audioCtx.createOscillator();
+      var twOscGain = audioCtx.createGain();
+      twOsc.type = 'triangle';
+      twOsc.frequency.setValueAtTime(1500 + Math.random() * 500, now);
+      twOscGain.gain.setValueAtTime(0.03, now);
+      twOscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+      twOsc.connect(twOscGain);
+      twOscGain.connect(audioCtx.destination);
+      twOsc.start(now);
+      twOsc.stop(now + 0.025);
+      // 记录活跃音效节点
+      var twSnd = { source: twSrc, osc: twOsc, gain: twGain, oscGain: twOscGain, type: 'typewriter' };
+      activeSounds.push(twSnd);
+      // 播放结束后自动移除
+      setTimeout(function() {
+        var idx = activeSounds.indexOf(twSnd);
+        if (idx > -1) activeSounds.splice(idx, 1);
+      }, 50);
+      break;
+    case 'attack':
+      var osc3 = audioCtx.createOscillator();
+      var gain3 = audioCtx.createGain();
+      osc3.connect(gain3);
+      gain3.connect(audioCtx.destination);
+      osc3.type = 'sawtooth';
+      osc3.frequency.setValueAtTime(200, now);
+      osc3.frequency.exponentialRampToValueAtTime(100, now + 0.2);
+      gain3.gain.setValueAtTime(0.3, now);
+      gain3.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      osc3.start(now);
+      osc3.stop(now + 0.25);
+      break;
+    case 'defense':
+      var osc4 = audioCtx.createOscillator();
+      var gain4 = audioCtx.createGain();
+      osc4.connect(gain4);
+      gain4.connect(audioCtx.destination);
+      osc4.type = 'sine';
+      osc4.frequency.setValueAtTime(300, now);
+      osc4.frequency.linearRampToValueAtTime(500, now + 0.2);
+      gain4.gain.setValueAtTime(0.25, now);
+      gain4.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      osc4.start(now);
+      osc4.stop(now + 0.3);
+      break;
+    case 'mystic':
+      var osc5 = audioCtx.createOscillator();
+      var gain5 = audioCtx.createGain();
+      osc5.connect(gain5);
+      gain5.connect(audioCtx.destination);
+      osc5.type = 'sine';
+      osc5.frequency.setValueAtTime(400, now);
+      osc5.frequency.exponentialRampToValueAtTime(800, now + 0.3);
+      gain5.gain.setValueAtTime(0.2, now);
+      gain5.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+      osc5.start(now);
+      osc5.stop(now + 0.4);
+      break;
+  }
+}
+
+function playClickSound() {
+  playSound('click');
+}
+
+document.addEventListener('touchstart', initAudio, { once: true });
+document.addEventListener('click', initAudio, { once: true });
+
+// ========== 开场提醒界面 ==========
+var reminderOverlay = document.getElementById('reminder-overlay');
+var reminderShown = false;
+var reminderTimeout = null;
+
+function startReminder() {
+  reminderShown = true;
+  reminderOverlay.style.opacity = '1';
+  reminderOverlay.style.display = 'block';
+  
+  // 点击直接跳过
+  function skipReminder(e) {
+    e.stopPropagation();
+    e.preventDefault();
+    if (!reminderShown) return;
+    reminderShown = false;
+    if (reminderTimeout) clearTimeout(reminderTimeout);
+    reminderOverlay.style.display = 'none';
+    startStartScreen();
+  }
+  reminderOverlay.addEventListener('click', skipReminder);
+  reminderOverlay.addEventListener('touchstart', skipReminder, { passive: false });
+  
+  // 2秒后自动跳过
+  reminderTimeout = setTimeout(function() {
+    if (!reminderShown) return;
+    reminderShown = false;
+    reminderOverlay.style.display = 'none';
+    startStartScreen();
+  }, 2000);
+}
+
+function hideReminder() {
+  if (!reminderShown) return;
+  if (reminderTimeout) clearTimeout(reminderTimeout);
+  reminderOverlay.classList.add('fade-out');
+  setTimeout(function() {
+    reminderOverlay.style.display = 'none';
+    startStartScreen();
+  }, 1500);
+}
+
+// ========== 游戏开始界面 ==========
+var startScreenOverlay = document.getElementById('start-screen-overlay');
+var startScreenImage = document.getElementById('start-screen-image');
+var startScreenShown = false;
+var startScreenTimeout = null;
+
+function startStartScreen() {
+  startScreenShown = true;
+  // 先显示黑色背景层（瞬间覆盖主界面）
+  startScreenOverlay.classList.add('show');
+  // 短暂延迟后渐显图片
+  setTimeout(function() {
+    startScreenImage.classList.add('show');
+  }, 100);
+  
+  // 点击直接跳过
+  function skipStartScreen(e) {
+    e.stopPropagation();
+    e.preventDefault();
+    if (!startScreenShown) return;
+    startScreenShown = false;
+    if (startScreenTimeout) clearTimeout(startScreenTimeout);
+    hideStartScreen();
+  }
+  startScreenOverlay.addEventListener('click', skipStartScreen);
+  startScreenOverlay.addEventListener('touchstart', skipStartScreen, { passive: false });
+  
+  // 3秒后自动淡出（0.6s淡出 + 2.4s显示 = 3秒总时长）
+  // 时间线：0ms黑色层出现，100ms图片开始淡入(0.6s)，700ms完全显示，
+  //         2400ms图片开始淡出(0.6s)，3000ms黑色层消失
+  startScreenTimeout = setTimeout(function() {
+    if (!startScreenShown) return;
+    startScreenShown = false;
+    hideStartScreen();
+  }, 2400);
+}
+
+function hideStartScreen() {
+  // 图片和黑色层同时淡出
+  startScreenImage.classList.remove('show');
+  startScreenOverlay.classList.add('fade-out');
+  // 0.6秒后移除显示
+  setTimeout(function() {
+    startScreenOverlay.classList.remove('show');
+    startScreenOverlay.classList.remove('fade-out');
+    startScreenOverlay.style.opacity = '';
+    playEntranceSound();
+    startMainMenu();
+  }, 600);
+}
+
+function playEntranceSound() {
+  if (!audioEnabled) initAudio();
+  if (!audioCtx) return;
+  var now = audioCtx.currentTime;
+  
+  // 模拟大提琴/古典弦乐的进场音效
+  // 基音 - 低沉的C2（65.4Hz），悠长衰减
+  var fundOsc = audioCtx.createOscillator();
+  var fundGain = audioCtx.createGain();
+  fundOsc.type = 'sine';
+  fundOsc.frequency.setValueAtTime(65.4, now);
+  fundGain.gain.setValueAtTime(0, now);
+  fundGain.gain.linearRampToValueAtTime(0.65, now + 0.15);
+  fundGain.gain.exponentialRampToValueAtTime(0.4, now + 0.8);
+  fundGain.gain.exponentialRampToValueAtTime(0.001, now + 2.0);
+  fundOsc.connect(fundGain);
+  fundGain.connect(audioCtx.destination);
+  fundOsc.start(now);
+  fundOsc.stop(now + 2.0);
+  
+  // 第一泛音 - 大三度，让音色更丰满
+  var harm1Osc = audioCtx.createOscillator();
+  var harm1Gain = audioCtx.createGain();
+  harm1Osc.type = 'sine';
+  harm1Osc.frequency.setValueAtTime(130.8, now);
+  harm1Gain.gain.setValueAtTime(0, now);
+  harm1Gain.gain.linearRampToValueAtTime(0.35, now + 0.2);
+  harm1Gain.gain.exponentialRampToValueAtTime(0.18, now + 0.8);
+  harm1Gain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+  harm1Osc.connect(harm1Gain);
+  harm1Gain.connect(audioCtx.destination);
+  harm1Osc.start(now);
+  harm1Osc.stop(now + 1.8);
+  
+  // 第二泛音 - 五度，增加弦乐质感
+  var harm2Osc = audioCtx.createOscillator();
+  var harm2Gain = audioCtx.createGain();
+  harm2Osc.type = 'triangle';
+  harm2Osc.frequency.setValueAtTime(196.2, now);
+  harm2Gain.gain.setValueAtTime(0, now);
+  harm2Gain.gain.linearRampToValueAtTime(0.2, now + 0.25);
+  harm2Gain.gain.exponentialRampToValueAtTime(0.12, now + 0.8);
+  harm2Gain.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+  harm2Osc.connect(harm2Gain);
+  harm2Gain.connect(audioCtx.destination);
+  harm2Osc.start(now);
+  harm2Osc.stop(now + 1.6);
+  
+  // 微弱的高频泛音 - 增加空气感
+  var airOsc = audioCtx.createOscillator();
+  var airGain = audioCtx.createGain();
+  airOsc.type = 'sine';
+  airOsc.frequency.setValueAtTime(392.4, now);
+  airGain.gain.setValueAtTime(0, now);
+  airGain.gain.linearRampToValueAtTime(0.08, now + 0.3);
+  airGain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+  airOsc.connect(airGain);
+  airGain.connect(audioCtx.destination);
+  airOsc.start(now);
+  airOsc.stop(now + 1.4);
+  
+  // 低频混响感 - 用延迟的噪声模拟空间感
+  var reverbBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 1.5, audioCtx.sampleRate);
+  var reverbData = reverbBuffer.getChannelData(0);
+  for (var i = 0; i < reverbData.length; i++) {
+    var t = i / reverbData.length;
+    reverbData[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 5) * 0.2;
+  }
+  var reverbSrc = audioCtx.createBufferSource();
+  reverbSrc.buffer = reverbBuffer;
+  var reverbFilter = audioCtx.createBiquadFilter();
+  reverbFilter.type = 'lowpass';
+  reverbFilter.frequency.value = 250;
+  var reverbGain = audioCtx.createGain();
+  reverbGain.gain.setValueAtTime(0.35, now);
+  reverbGain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+  reverbSrc.connect(reverbFilter);
+  reverbFilter.connect(reverbGain);
+  reverbGain.connect(audioCtx.destination);
+  reverbSrc.start(now + 0.1);
+  reverbSrc.stop(now + 1.6);
+}
+
+// ========== 打字机待机动画 ==========
+var standbyWords = ['type', 'word', 'hello'];
+var standbyWordIndex = 0;
+var standbyCharIndex = 0;
+var standbyMode = 'typing';
+var standbyInterval = null;
+var currentStandbyText = '';
+var typewriterInputActive = false;
+var isUpperCase = false;
+var nextCharTimeout = null;
+var cursorEl = document.getElementById('typewriter-cursor-standby');
+var textEl = document.getElementById('typewriter-input-text');
+
+function updateCursorPosition() {
+  var textWidth = textEl.offsetWidth;
+  var text = textEl.textContent;
+  var charWidth = 18;
+  var actualWidth = text.length * charWidth;
+  cursorEl.style.left = (661.93 + actualWidth) + 'px';
+  cursorEl.style.top = '155px';
+}
+
+function startStandbyAnimation() {
+  standbyMode = 'typing';
+  standbyCharIndex = 0;
+  currentStandbyText = '';
+  textEl.textContent = '';
+  scheduleNextChar();
+}
+
+function scheduleNextChar() {
+  if (typewriterInputActive) return;
+  
+  var word = standbyWords[standbyWordIndex];
+  
+  if (standbyMode === 'typing') {
+    if (standbyCharIndex < word.length) {
+      currentStandbyText += word.charAt(standbyCharIndex);
+      textEl.textContent = currentStandbyText;
+      standbyCharIndex++;
+      updateCursorPosition();
+      // 模拟真人打字节奏 - 更慢，有停顿
+      var delay = 150 + Math.random() * 350;
+      if (Math.random() < 0.2) delay += 600 + Math.random() * 800;
+      if (standbyCharIndex === Math.floor(word.length / 2)) delay += 1000 + Math.random() * 1000;
+      nextCharTimeout = setTimeout(scheduleNextChar, delay);
+    } else {
+      standbyMode = 'waiting-delete';
+      nextCharTimeout = setTimeout(scheduleNextChar, 2000 + Math.random() * 1500);
+    }
+  } else if (standbyMode === 'waiting-delete') {
+    standbyMode = 'deleting';
+    scheduleNextChar();
+  } else if (standbyMode === 'deleting') {
+    if (currentStandbyText.length > 0) {
+      currentStandbyText = currentStandbyText.slice(0, -1);
+      textEl.textContent = currentStandbyText;
+      updateCursorPosition();
+      nextCharTimeout = setTimeout(scheduleNextChar, 60 + Math.random() * 40);
+    } else {
+      standbyWordIndex = (standbyWordIndex + 1) % standbyWords.length;
+      standbyCharIndex = 0;
+      standbyMode = 'typing';
+      nextCharTimeout = setTimeout(scheduleNextChar, 400 + Math.random() * 400);
+    }
+  }
+}
+
+function stopStandbyAnimation() {
+  if (nextCharTimeout) {
+    clearTimeout(nextCharTimeout);
+    nextCharTimeout = null;
+  }
+  textEl.textContent = '';
+  currentStandbyText = '';
+  cursorEl.style.display = 'none';
+}
+
+// ========== 打字机键盘 ==========
+var typewriterDisplayText = '';
+
+document.getElementById('typewriter-input-hitbox').addEventListener('click', function(e) {
+  e.stopPropagation();
+  playClickSound();
+  stopStandbyAnimation();
+  typewriterInputActive = true;
+  document.getElementById('typewriter-panel').classList.add('show');
+});
+
+// 点击其他区域关闭打字机面板
+document.addEventListener('click', function(e) {
+  var panel = document.getElementById('typewriter-panel');
+  var hitbox = document.getElementById('typewriter-input-hitbox');
+  var keys = document.querySelectorAll('.key-large');
+  var clickedOnPanel = panel.contains(e.target);
+  var clickedOnHitbox = hitbox.contains(e.target);
+  if (!clickedOnPanel && !clickedOnHitbox && panel.classList.contains('show')) {
+    panel.classList.remove('show');
+    typewriterInputActive = false;
+    cursorEl.style.display = 'block';
+    startStandbyAnimation();
+  }
+});
+
+document.querySelectorAll('.key-large').forEach(function(key) {
+  key.addEventListener('mousedown', function(e) {
+    e.stopPropagation();
+    var keyVal = this.getAttribute('data-key');
+    handleTypewriterKey(keyVal);
+    playKeySound();
+    this.classList.add('pressed');
+  });
+
+  key.addEventListener('mouseup', function(e) {
+    e.stopPropagation();
+    this.classList.remove('pressed');
+  });
+
+  key.addEventListener('mouseleave', function() {
+    this.classList.remove('pressed');
+  });
+
+  key.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    var keyVal = this.getAttribute('data-key');
+    handleTypewriterKey(keyVal);
+    playKeySound();
+    this.classList.add('pressed');
+  });
+
+  key.addEventListener('touchend', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    this.classList.remove('pressed');
+  });
+});
+
+function handleTypewriterKey(keyVal) {
+  if (keyVal === 'BACKSPACE') {
+    typewriterDisplayText = typewriterDisplayText.slice(0, -1);
+  } else if (keyVal === 'ENTER') {
+    // 确认键：收起键盘
+    typewriterInputActive = false;
+    document.getElementById('typewriter-panel').classList.remove('show');
+    cursorEl.style.display = 'block';
+    if (typeof onTypewriterConfirm === 'function') {
+      // 有回调时触发回调（回调里自己处理重置）
+      onTypewriterConfirm(typewriterDisplayText);
+    } else {
+      // 没有回调时，重置并恢复待机动画
+      typewriterDisplayText = '';
+      document.getElementById('typewriter-display-text').textContent = '';
+      textEl.textContent = '';
+      startStandbyAnimation();
+    }
+    return;
+  } else if (keyVal === 'SHIFT') {
+    // 大小写切换
+    isUpperCase = !isUpperCase;
+    updateKeyboardCase();
+    return;
+  } else {
+    // 根据大小写状态处理字母
+    var charToAdd = isUpperCase ? keyVal : keyVal.toLowerCase();
+    // 最大输入长度限制（8个字符）
+    if (typewriterDisplayText.length >= 8) return;
+    typewriterDisplayText += charToAdd;
+    // 输入一个字母后自动切换回小写
+    if (isUpperCase) {
+      isUpperCase = false;
+      updateKeyboardCase();
+    }
+  }
+  document.getElementById('typewriter-display-text').textContent = typewriterDisplayText;
+}
+
+function updateKeyboardCase() {
+  var keys = document.querySelectorAll('.key-large');
+  keys.forEach(function(key) {
+    var originalKey = key.getAttribute('data-key');
+    if (originalKey.length === 1 && originalKey >= 'A' && originalKey <= 'Z') {
+      key.textContent = isUpperCase ? originalKey : originalKey.toLowerCase();
+    }
+  });
+  // 更新shift键的显示状态
+  var shiftKey = document.querySelector('.shift-key');
+  if (shiftKey) {
+    shiftKey.style.backgroundColor = isUpperCase ? '#c8a878' : '#8b7355';
+  }
+}
+
+function playKeySound() {
+  if (!audioEnabled) initAudio();
+  if (!audioCtx) return;
+  var now = audioCtx.currentTime;
+  var osc = audioCtx.createOscillator();
+  var gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(800 + Math.random() * 400, now);
+  osc.frequency.exponentialRampToValueAtTime(400, now + 0.05);
+  gain.gain.setValueAtTime(0.15, now);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+  osc.start(now);
+  osc.stop(now + 0.08);
+}
+
+// ========== 选项框和开场剧情 ==========
+var choice1Step = 0;
+
+function startMainMenu(skipTutorial) {
+  cursorEl.style.display = 'block';
+  updateCursorPosition();
+  startStandbyAnimation();
+  
+  if (!skipTutorial) {
+    // 2秒后弹出选项框（仅新手教程）
+    setTimeout(function() {
+      showChoice1();
+    }, 2000);
+  }
+}
+
+function showChoice1() {
+  document.getElementById('choice1-layer').classList.add('show');
+  choice1Step = 0;
+  
+  // 选项框显示时禁用底部按钮
+  setBottomButtonsEnabled(false);
+  
+  typeChoiceText('choice-text-1', '………', function() {
+    document.getElementById('choice1-hitbox').onclick = function(e) {
+      e.stopPropagation();
+      playClickSound();
+      onChoice1Click();
+    };
+  });
+}
+
+function typeChoiceText(elementId, text, callback) {
+  var el = document.getElementById(elementId);
+  el.textContent = '';
+  stopAllTypewriterSounds();
+  var i = 0;
+  var interval = setInterval(function() {
+    if (i < text.length) {
+      el.textContent += text.charAt(i);
+      playSound('typewriter');
+      i++;
+    } else {
+      clearInterval(interval);
+      if (callback) callback();
+    }
+  }, 180);
+}
+
+function onChoice1Click() {
+  if (choice1Step === 0) {
+    choice1Step = 1;
+    typeChoiceText('choice-text-1', '有点熟悉。', function() {
+      document.getElementById('choice1-hitbox').onclick = function(e) {
+        e.stopPropagation();
+        playClickSound();
+        startDialoguePhase();
+      };
+    });
+  }
+}
+
+// ========== 对话时刻：第二段剧情 ==========
+var playerName = '';
+var dialogueIndex = 0;
+var dialogueLines = [];
+var onTypewriterConfirm = null;
+var dialoguePhase = 0;
+var dialogueWaitingForClose = false;
+var currentTypeInterval = null;
+var currentTypingMsg = null;   // 当前正在逐字显示的元素
+var currentTypingFullText = ''; // 当前正在逐字显示的完整文本
+var currentTypingCallback = null; // 当前逐字结束后的回调
+
+// 开发者跳过：直接跳到剧情结束状态
+function devSkipToEnd() {
+  if (currentTypeInterval) {
+    clearInterval(currentTypeInterval);
+    currentTypeInterval = null;
+  }
+  currentTypingMsg = null;
+  currentTypingFullText = '';
+  currentTypingCallback = null;
+  stopAllTypewriterSounds();
+  // 确保有玩家名字
+  if (!playerName) playerName = '玩家';
+  // 显示手
+  if (!handShown) showHandAndPaper();
+  // 隐藏对话系统（会自动保存存档）
+  hideDialogueSystem();
+  // 重置状态
+  dialoguePhase = 10;
+  dialogueIndex = 0;
+  dialogueLines = [];
+  dialogueWaitingForClose = false;
+}
+
+// 显示/隐藏开发者跳过按钮
+function showDevSkipBtn() {
+  document.getElementById('dev-skip-btn').classList.add('show');
+}
+function hideDevSkipBtn() {
+  document.getElementById('dev-skip-btn').classList.remove('show');
+}
+
+// 绑定开发者跳过按钮事件
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('dev-skip-btn').addEventListener('click', function(e) {
+    e.stopPropagation();
+    devSkipToEnd();
+  });
+});
+
+function startDialoguePhase() {
+  // 显示开发者跳过按钮
+  showDevSkipBtn();
+  // 隐藏选项框
+  document.getElementById('choice1-layer').classList.remove('show');
+  document.getElementById('choice-text-1').style.display = 'none';
+  document.getElementById('choice1-hitbox').style.display = 'none';
+  
+  // 禁用底部按钮
+  setBottomButtonsEnabled(false);
+  
+  // 0.5秒后铃铛音效
+  setTimeout(function() {
+    playBellSound();
+  }, 500);
+  
+  // 音效后0.5秒，黑屏闪动
+  setTimeout(function() {
+    flashBlack(function() {
+      // 显示肖像、姓名框、对话容器
+      document.getElementById('portrait-buke').classList.add('show');
+      document.getElementById('name-buke').classList.add('show');
+      document.getElementById('dialog-container').classList.add('show');
+      
+      // 开始第一段对话
+      startFirstDialogue();
+    });
+  }, 1000);
+}
+
+function flashBlack(callback) {
+  var flash = document.getElementById('black-flash');
+  flash.classList.add('show');
+  setTimeout(function() {
+    flash.classList.remove('show');
+    setTimeout(function() {
+      if (callback) callback();
+    }, 150);
+  }, 200);
+}
+
+function playBellSound() {
+  if (!audioEnabled) initAudio();
+  if (!audioCtx) return;
+  var now = audioCtx.currentTime;
+  
+  var bellOsc = audioCtx.createOscillator();
+  var bellGain = audioCtx.createGain();
+  bellOsc.type = 'sine';
+  bellOsc.frequency.setValueAtTime(1800, now);
+  bellOsc.frequency.exponentialRampToValueAtTime(1200, now + 0.8);
+  bellGain.gain.setValueAtTime(0, now);
+  bellGain.gain.linearRampToValueAtTime(0.2, now + 0.02);
+  bellGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+  bellOsc.connect(bellGain);
+  bellGain.connect(audioCtx.destination);
+  bellOsc.start(now);
+  bellOsc.stop(now + 1.2);
+  
+  var bellOsc2 = audioCtx.createOscillator();
+  var bellGain2 = audioCtx.createGain();
+  bellOsc2.type = 'sine';
+  bellOsc2.frequency.setValueAtTime(2400, now);
+  bellOsc2.frequency.exponentialRampToValueAtTime(1600, now + 0.6);
+  bellGain2.gain.setValueAtTime(0, now);
+  bellGain2.gain.linearRampToValueAtTime(0.1, now + 0.02);
+  bellGain2.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+  bellOsc2.connect(bellGain2);
+  bellGain2.connect(audioCtx.destination);
+  bellOsc2.start(now);
+  bellOsc2.stop(now + 0.9);
+}
+
+function playPaperSound() {
+  if (!audioEnabled) initAudio();
+  if (!audioCtx) return;
+  var now = audioCtx.currentTime;
+  
+  var noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 1.0, audioCtx.sampleRate);
+  var noiseData = noiseBuffer.getChannelData(0);
+  for (var i = 0; i < noiseData.length; i++) {
+    var t = i / noiseData.length;
+    var envelope = Math.sin(t * Math.PI);
+    noiseData[i] = (Math.random() * 2 - 1) * envelope * 0.6;
+  }
+  var noiseSrc = audioCtx.createBufferSource();
+  noiseSrc.buffer = noiseBuffer;
+  
+  var filter = audioCtx.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 1500;
+  
+  var gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.15, now);
+  gain.gain.linearRampToValueAtTime(0.08, now + 0.5);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+  
+  noiseSrc.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  noiseSrc.start(now);
+  noiseSrc.stop(now + 1.0);
+}
+
+// ========== 对话系统（聊天模式）==========
+function startFirstDialogue() {
+  dialoguePhase = 1;
+  dialogueLines = [
+    { text: '好久不见。', type: 'normal' },
+    { text: '先别疑惑，能看到我名字，就证明你确实认识我不是吗？', type: 'normal' },
+    { text: '说到这，你最近在这边的名字是？', type: 'normal' },
+    { text: '在上方打字框输入你的名字。', type: 'narrator' }
+  ];
+  dialogueIndex = 0;
+  showNextDialogue();
+  
+  // 点击对话框继续下一句
+  document.getElementById('dialog-container').onclick = function(e) {
+    e.stopPropagation();
+    if (dialoguePhase === 1) {
+      if (dialogueIndex < dialogueLines.length) {
+        showNextDialogue();
+      }
+    }
+  };
+}
+
+function showNextDialogue() {
+  if (dialogueIndex >= dialogueLines.length) {
+    return;
+  }
+  
+  // 如果上一句还在逐字显示中，先瞬间完整显示，并触发其回调
+  if (currentTypeInterval && currentTypingMsg && currentTypingFullText) {
+    clearInterval(currentTypeInterval);
+    currentTypeInterval = null;
+    currentTypingMsg.textContent = currentTypingFullText;
+    stopAllTypewriterSounds();
+    if (currentTypingCallback) {
+      var cb = currentTypingCallback;
+      currentTypingCallback = null;
+      cb();
+    }
+  } else {
+    stopAllTypewriterSounds();
+  }
+  
+  var line = dialogueLines[dialogueIndex];
+  var container = document.getElementById('dialog-container');
+  
+  var msg = document.createElement('div');
+  msg.className = 'dialog-msg' + (line.type === 'narrator' ? ' narrator' : '');
+  container.appendChild(msg);
+  
+  var isLastLine = dialogueIndex === dialogueLines.length - 1;
+  var currentPhase = dialoguePhase;
+  
+  // 如果有trigger，显示对话的同时触发
+  if (line.trigger === 'showHandAndPaper' && !handShown) {
+    showHandAndPaper();
+  }
+  
+  // 逐字显示 - 动态速度：文本越长，速度越快
+  var i = 0;
+  var displayText = line.text.replace(/\[玩家名字\]/g, playerName);
+  // 基础速度150ms，每多一个字减少2ms，最小50ms
+  var typeSpeed = Math.max(50, 150 - displayText.length * 2);
+  
+  // 记录当前逐字状态，供下次点击时瞬间填满
+  currentTypingMsg = msg;
+  currentTypingFullText = displayText;
+  currentTypingCallback = null;
+  
+  currentTypeInterval = setInterval(function() {
+    if (i < displayText.length) {
+      msg.textContent += displayText.charAt(i);
+      playSound('typewriter');
+      i++;
+    } else {
+      clearInterval(currentTypeInterval);
+      currentTypeInterval = null;
+      currentTypingMsg = null;
+      currentTypingFullText = '';
+      // 最后一句显示完，自动进入下一阶段
+      if (isLastLine) {
+        if (currentPhase === 1) {
+          activateNameInput();
+        }
+        // 如果是最终对话的最后一句，标记为等待关闭状态
+        if (line.isFinal) {
+          dialogueWaitingForClose = true;
+        }
+      }
+    }
+  }, typeSpeed);
+  
+  dialogueIndex++;
+  
+  // 滚动到底部
+  setTimeout(function() {
+    container.scrollTop = container.scrollHeight;
+  }, 50);
+}
+
+function activateNameInput() {
+  dialoguePhase = 2;
+  // 设置打字机确认回调
+  onTypewriterConfirm = function(name) {
+    playerName = name.trim() || '无名氏';
+    // 关闭打字机
+    document.getElementById('typewriter-panel').classList.remove('show');
+    typewriterInputActive = false;
+    // 重置打字机状态
+    typewriterDisplayText = '';
+    document.getElementById('typewriter-display-text').textContent = '';
+    // 清除回调，避免后续再次触发剧情
+    onTypewriterConfirm = null;
+    // 恢复主界面输入框待机动画
+    cursorEl.style.display = 'block';
+    textEl.textContent = '';
+    startStandbyAnimation();
+    // 继续对话
+    setTimeout(function() {
+      startSecondDialogue();
+    }, 500);
+  };
+}
+
+function startSecondDialogue() {
+  dialoguePhase = 3;
+  dialogueLines = [
+    { text: playerName + '，你喜欢就好。', type: 'normal' },
+    { text: '这是约定的视件。', type: 'normal', trigger: 'showHandAndPaper' },
+    { text: '点击纸张，接过查看。', type: 'narrator' }
+  ];
+  dialogueIndex = 0;
+  
+  document.getElementById('dialog-container').onclick = function(e) {
+    e.stopPropagation();
+    if (dialoguePhase === 3) {
+      if (dialogueIndex < dialogueLines.length) {
+        showNextDialogue();
+      }
+    }
+  };
+  
+  showNextDialogue();
+}
+
+var handShown = false;
+var letterViewed = false;
+var letterClosedCallback = null;
+
+// ========== 存档系统 ==========
+var SAVE_KEY = 'shilun_save_v1';
+
+function saveGame() {
+  var saveData = {
+    playerName: playerName,
+    tutorialCompleted: dialoguePhase >= 10,
+    handShown: handShown
+  };
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  } catch(e) {}
+}
+
+function loadGame() {
+  try {
+    var data = localStorage.getItem(SAVE_KEY);
+    if (data) return JSON.parse(data);
+  } catch(e) {}
+  return null;
+}
+
+function hasSave() {
+  return loadGame() !== null;
+}
+
+function clearSave() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch(e) {}
+}
+
+function setBottomButtonsEnabled(enabled) {
+  var wangkan = document.getElementById('btn-wangkan');
+  var miqi = document.getElementById('btn-miqi');
+  if (enabled) {
+    wangkan.style.pointerEvents = '';
+    miqi.style.pointerEvents = '';
+  } else {
+    wangkan.style.pointerEvents = 'none';
+    miqi.style.pointerEvents = 'none';
+  }
+}
+
+function showHandAndPaper() {
+  handShown = true;
+  playPaperSound();
+  
+  var hand = document.getElementById('char-hand');
+  var paper = document.getElementById('paper-material');
+  
+  hand.style.opacity = '1';
+  hand.style.transform = 'translateY(-200px)';
+  hand.style.transition = 'transform 1s ease-out, opacity 0.3s ease';
+  
+  paper.style.opacity = '1';
+  paper.style.transform = 'translateY(-200px)';
+  paper.style.transition = 'transform 1s ease-out, opacity 0.3s ease';
+  
+  setTimeout(function() {
+    hand.style.transform = 'translateY(0)';
+    paper.style.transform = 'translateY(0)';
+  }, 50);
+  
+  // 动画结束后显示素材纸热区
+  setTimeout(function() {
+    document.getElementById('paper-material-hitbox').classList.add('show');
+    document.getElementById('char-hand-hitbox').classList.add('show');
+  }, 1050);
+  
+  // 绑定素材纸点击
+  document.getElementById('paper-material-hitbox').onclick = function(e) {
+    e.stopPropagation();
+    openLetter();
+  };
+  
+  // 绑定手的点击 - 显示提示框
+  document.getElementById('char-hand-hitbox').onclick = function(e) {
+    e.stopPropagation();
+    showHandTooltip();
+  };
+  
+  // 设置信纸关闭后的回调
+  letterClosedCallback = function() {
+    startPhase3();
+  };
+}
+
+function openLetter() {
+  playPaperSound();
+  
+  // 素材纸消失
+  var paper = document.getElementById('paper-material');
+  var paperHitbox = document.getElementById('paper-material-hitbox');
+  paper.style.opacity = '0';
+  paperHitbox.classList.remove('show');
+  
+  // 显示信纸大图
+  var overlay = document.getElementById('letter-overlay');
+  overlay.classList.add('show');
+  
+  // 0.3秒后显示操作提示
+  setTimeout(function() {
+    showLetterTooltip();
+  }, 300);
+}
+
+function closeLetter() {
+  var overlay = document.getElementById('letter-overlay');
+  overlay.classList.remove('show');
+  letterViewed = true;
+  
+  // 清除提示框定时器
+  if (letterTooltipTimer) {
+    clearTimeout(letterTooltipTimer);
+    letterTooltipTimer = null;
+  }
+  document.getElementById('letter-tooltip').classList.remove('show');
+  
+  // 重置缩放和平移
+  letterScale = 0.7;
+  letterTranslateX = 0;
+  letterTranslateY = 0;
+  updateLetterTransform();
+  
+  // 素材纸重新显示
+  setTimeout(function() {
+    var paper = document.getElementById('paper-material');
+    paper.style.opacity = '1';
+  }, 300);
+  
+  // 触发后续剧情
+  if (letterClosedCallback) {
+    var cb = letterClosedCallback;
+    letterClosedCallback = null;
+    setTimeout(function() {
+      cb();
+    }, 400);
+  }
+}
+
+// ========== 信纸双指缩放 & 拖动 ==========
+var letterScale = 0.7;
+var letterTranslateX = 0;
+var letterTranslateY = 0;
+var initialPinchDist = 0;
+var initialScale = 0.7;
+var lastTouchX = 0;
+var lastTouchY = 0;
+var isDragging = false;
+var isPinching = false;
+
+function updateLetterTransform() {
+  var img = document.getElementById('letter-image');
+  img.style.transform = 'translate(' + letterTranslateX + 'px, ' + letterTranslateY + 'px) scale(' + letterScale + ')';
+}
+
+function setupLetterGestures() {
+  var overlay = document.getElementById('letter-overlay');
+  var touchStartX = 0;
+  var touchStartY = 0;
+  var touchMoved = false;
+  var lastTapTime = 0;
+  
+  // touchstart
+  overlay.addEventListener('touchstart', function(e) {
+    e.stopPropagation();
+    
+    if (e.touches.length === 2) {
+      // 双指：开始捏合
+      isPinching = true;
+      isDragging = false;
+      touchMoved = true;
+      var dx = e.touches[0].clientX - e.touches[1].clientX;
+      var dy = e.touches[0].clientY - e.touches[1].clientY;
+      initialPinchDist = Math.sqrt(dx * dx + dy * dy);
+      initialScale = letterScale;
+    } else if (e.touches.length === 1) {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchMoved = false;
+      if (letterScale > 0.75) {
+        // 单指拖动（只有放大后才能拖）
+        isDragging = true;
+        isPinching = false;
+        lastTouchX = e.touches[0].clientX;
+        lastTouchY = e.touches[0].clientY;
+      }
+    }
+  }, { passive: true });
+  
+  // touchmove
+  overlay.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (isPinching && e.touches.length === 2) {
+      touchMoved = true;
+      var dx = e.touches[0].clientX - e.touches[1].clientX;
+      var dy = e.touches[0].clientY - e.touches[1].clientY;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      var ratio = dist / initialPinchDist;
+      var newScale = initialScale * ratio;
+      // 限制缩放范围 0.5 ~ 3.0
+      newScale = Math.max(0.5, Math.min(3.0, newScale));
+      letterScale = newScale;
+      updateLetterTransform();
+    } else if (isDragging && e.touches.length === 1) {
+      var moveDx = Math.abs(e.touches[0].clientX - touchStartX);
+      var moveDy = Math.abs(e.touches[0].clientY - touchStartY);
+      if (moveDx > 5 || moveDy > 5) {
+        touchMoved = true;
+      }
+      var dx = e.touches[0].clientX - lastTouchX;
+      var dy = e.touches[0].clientY - lastTouchY;
+      letterTranslateX += dx;
+      letterTranslateY += dy;
+      lastTouchX = e.touches[0].clientX;
+      lastTouchY = e.touches[0].clientY;
+      updateLetterTransform();
+    }
+  }, { passive: false });
+  
+  // touchend
+  overlay.addEventListener('touchend', function(e) {
+    e.stopPropagation();
+    
+    if (e.touches.length === 0) {
+      isPinching = false;
+      isDragging = false;
+      // 如果缩放回到接近0.7，重置
+      if (letterScale <= 0.72) {
+        letterScale = 0.7;
+        letterTranslateX = 0;
+        letterTranslateY = 0;
+        updateLetterTransform();
+      }
+      
+      // 如果没有移动，视为点击
+      if (!touchMoved && e.changedTouches.length === 1) {
+        var now = Date.now();
+        if (now - lastTapTime < 300) {
+          // 双击：放大/缩小
+          if (letterScale < 1.0) {
+            letterScale = 2.0;
+          } else {
+            letterScale = 0.7;
+            letterTranslateX = 0;
+            letterTranslateY = 0;
+          }
+          updateLetterTransform();
+          lastTapTime = 0;
+        } else {
+          // 单击：延迟判断，等待双击
+          lastTapTime = now;
+          setTimeout(function() {
+            if (lastTapTime !== 0 && Date.now() - lastTapTime >= 280) {
+              // 确认为单击，关闭信纸
+              closeLetter();
+              lastTapTime = 0;
+            }
+          }, 290);
+        }
+      }
+    }
+  }, { passive: true });
+  
+  // 桌面端点击关闭
+  overlay.addEventListener('click', function(e) {
+    if ('ontouchstart' in window) return;
+    if (e.target === overlay || e.target.id === 'letter-image') {
+      closeLetter();
+    }
+  });
+}
+
+// 初始化手势
+setupLetterGestures();
+
+// ========== 第三段剧情：验明信纸后 ==========
+function startPhase3() {
+  dialoguePhase = 5;
+  dialogueLines = [
+    { text: '放心好了，我验明过，没有问题。', type: 'normal' }
+  ];
+  dialogueIndex = 0;
+  
+  document.getElementById('dialog-container').onclick = function(e) {
+    e.stopPropagation();
+    if (dialoguePhase === 5) {
+      if (dialogueIndex < dialogueLines.length) {
+        showNextDialogue();
+      } else {
+        showChoice2();
+      }
+    }
+  };
+  
+  showNextDialogue();
+}
+
+// ========== 选项2 ==========
+var choice2Selected = false;
+
+function showChoice2() {
+  dialoguePhase = 6;
+  
+  // 显示选项2图片和两个文字
+  document.getElementById('choice2-layer').classList.add('show');
+  document.getElementById('choice-text-2a').style.display = 'flex';
+  document.getElementById('choice-text-2b').style.display = 'flex';
+  
+  // 逐字显示选项文字
+  typeChoiceText('choice-text-2a', '有点像过家家。');
+  typeChoiceText('choice-text-2b', '我不太理解。');
+  
+  // 绑定选项热区 - 先隐藏选项1的
+  document.getElementById('choice1-hitbox').style.display = 'none';
+  
+  // 左选项（过家家）
+  var choice2aHitbox = document.createElement('button');
+  choice2aHitbox.id = 'choice2a-hitbox';
+  choice2aHitbox.style.cssText = 'position:absolute;left:600.9px;top:850px;width:282.76px;height:128px;background:transparent;border:none;cursor:pointer;z-index:40;';
+  document.getElementById('main-menu').appendChild(choice2aHitbox);
+  
+  // 右选项（不太理解）
+  var choice2bHitbox = document.createElement('button');
+  choice2bHitbox.id = 'choice2b-hitbox';
+  choice2bHitbox.style.cssText = 'position:absolute;left:1028.57px;top:850px;width:282.43px;height:128px;background:transparent;border:none;cursor:pointer;z-index:40;';
+  document.getElementById('main-menu').appendChild(choice2bHitbox);
+  
+  choice2aHitbox.onclick = function(e) {
+    e.stopPropagation();
+    if (choice2Selected) return;
+    choice2Selected = true;
+    playClickSound();
+    selectBranch1();
+  };
+  
+  choice2bHitbox.onclick = function(e) {
+    e.stopPropagation();
+    if (choice2Selected) return;
+    choice2Selected = true;
+    playClickSound();
+    selectBranch2();
+  };
+}
+
+function hideChoice2() {
+  document.getElementById('choice2-layer').classList.remove('show');
+  document.getElementById('choice-text-2a').style.display = 'none';
+  document.getElementById('choice-text-2b').style.display = 'none';
+  var a = document.getElementById('choice2a-hitbox');
+  var b = document.getElementById('choice2b-hitbox');
+  if (a) a.remove();
+  if (b) b.remove();
+}
+
+// 支线1：过家家
+function selectBranch1() {
+  hideChoice2();
+  dialoguePhase = 7;
+  dialogueLines = [
+    { text: '哈哈，看来对于' + playerName + '来说，果然比较无聊吗？', type: 'normal' },
+    { text: '可是刚才看你打字的时候？你好像都生疏了。', type: 'normal' }
+  ];
+  dialogueIndex = 0;
+  
+  document.getElementById('dialog-container').onclick = function(e) {
+    e.stopPropagation();
+    if (dialoguePhase === 7) {
+      if (dialogueIndex < dialogueLines.length) {
+        showNextDialogue();
+      } else {
+        showConvergeChoice();
+      }
+    }
+  };
+  
+  showNextDialogue();
+}
+
+// 支线2：不太理解
+function selectBranch2() {
+  hideChoice2();
+  dialoguePhase = 8;
+  dialogueLines = [
+    { text: '阿。', type: 'normal' }
+  ];
+  dialogueIndex = 0;
+  
+  document.getElementById('dialog-container').onclick = function(e) {
+    e.stopPropagation();
+    if (dialoguePhase === 8) {
+      if (dialogueIndex < dialogueLines.length) {
+        showNextDialogue();
+      } else {
+        showConvergeChoice();
+      }
+    }
+  };
+  
+  showNextDialogue();
+}
+
+// 汇合：选项1的"……"
+function showConvergeChoice() {
+  dialoguePhase = 9;
+  
+  document.getElementById('choice1-layer').classList.add('show');
+  document.getElementById('choice-text-1').style.display = 'flex';
+  document.getElementById('choice1-hitbox').style.display = 'block';
+  
+  typeChoiceText('choice-text-1', '……');
+  
+  document.getElementById('choice1-hitbox').onclick = function(e) {
+    e.stopPropagation();
+    playClickSound();
+    hideChoice1ForConverge();
+    showFinalDialogue();
+  };
+}
+
+function hideChoice1ForConverge() {
+  document.getElementById('choice1-layer').classList.remove('show');
+  document.getElementById('choice-text-1').style.display = 'none';
+  document.getElementById('choice1-hitbox').style.display = 'none';
+}
+
+function showFinalDialogue() {
+  dialoguePhase = 10;
+  dialogueWaitingForClose = false;
+  dialogueLines = [
+    { text: '别担心，至少我了解你的一切。', type: 'normal' },
+    { text: '接下来就让我来带你过一遍吧。', type: 'normal', isFinal: true }
+  ];
+  dialogueIndex = 0;
+  
+  document.getElementById('dialog-container').onclick = function(e) {
+    e.stopPropagation();
+    if (dialoguePhase === 10) {
+      if (dialogueWaitingForClose) {
+        hideDialogueSystem();
+        dialogueWaitingForClose = false;
+        return;
+      }
+      if (dialogueIndex < dialogueLines.length) {
+        showNextDialogue();
+      }
+    }
+  };
+  
+  showNextDialogue();
+}
+
+// 隐藏整个对话系统，只留手
+function hideDialogueSystem() {
+  // 隐藏开发者跳过按钮
+  hideDevSkipBtn();
+  // 保存存档（教程完成）
+  saveGame();
+  // 隐藏肖像图
+  document.getElementById('portrait-buke').style.opacity = '0';
+  // 隐藏姓名框
+  document.getElementById('name-buke').style.opacity = '0';
+  // 隐藏文本框容器（清空内容）
+  document.getElementById('dialog-container').innerHTML = '';
+  document.getElementById('dialog-container').style.display = 'none';
+  // 隐藏素材纸
+  document.getElementById('paper-material').style.opacity = '0';
+  document.getElementById('paper-material-hitbox').classList.remove('show');
+  // 恢复底部按钮热区
+  setBottomButtonsEnabled(true);
+}
+
+// 显示手的提示框
+var handTooltipTimer = null;
+var handClickCount = 0;
+function showHandTooltip() {
+  handClickCount++;
+  var tooltip = document.getElementById('hand-tooltip');
+  
+  if (handClickCount >= 10) {
+    tooltip.textContent = '卜柯：此处应该给你一个结局：由于' + playerName + '一直摸男角色的手，互生情愫，最后你与他一走了之';
+  } else {
+    tooltip.textContent = '卜柯：怎么，想摸我的手？你很想我？';
+  }
+  
+  adjustTooltipFontSize(tooltip);
+  tooltip.classList.add('show');
+  playSound('typewriter');
+  
+  if (handTooltipTimer) {
+    clearTimeout(handTooltipTimer);
+  }
+  handTooltipTimer = setTimeout(function() {
+    tooltip.classList.remove('show');
+    handTooltipTimer = null;
+  }, 2500);
+}
+
+// 提示框文本过长时自动缩小字号
+function adjustTooltipFontSize(tooltip) {
+  var baseSize = 32;
+  var minSize = 20;
+  tooltip.style.fontSize = baseSize + 'px';
+  var maxWidth = tooltip.offsetWidth - 135;
+  var text = tooltip.textContent;
+  var charCount = text.length;
+  var avgCharWidth = baseSize * 0.55;
+  var estimatedWidth = charCount * avgCharWidth;
+  
+  if (estimatedWidth > maxWidth) {
+    var scale = maxWidth / estimatedWidth;
+    var newSize = Math.max(minSize, Math.floor(baseSize * scale));
+    tooltip.style.fontSize = newSize + 'px';
+  } else {
+    tooltip.style.fontSize = baseSize + 'px';
+  }
+}
+
+// 显示信纸操作提示
+var letterTooltipTimer = null;
+function showLetterTooltip() {
+  var tooltip = document.getElementById('letter-tooltip');
+  tooltip.classList.add('show');
+  
+  if (letterTooltipTimer) {
+    clearTimeout(letterTooltipTimer);
+  }
+  letterTooltipTimer = setTimeout(function() {
+    tooltip.classList.remove('show');
+    letterTooltipTimer = null;
+  }, 3000);
+}
+
+// ========== 屏幕切换 ==========
+var currentScreen = 'main-menu';
+
+function goToScreen(screenId) {
+  var current = document.getElementById(currentScreen);
+  var next = document.getElementById(screenId);
+  if (!next) return;
+  current.classList.remove('active');
+  next.classList.add('active');
+  currentScreen = screenId;
+}
+
+function setupButton(imgId, btnId, screenId, onEnter) {
+  var img = document.getElementById(imgId);
+  var btn = document.getElementById(btnId);
+
+  function addPress() {
+    img.classList.add('pressed');
+  }
+  function removePress() {
+    img.classList.remove('pressed');
+  }
+
+  btn.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    addPress();
+  }, { passive: false });
+
+  btn.addEventListener('touchend', function(e) {
+    e.preventDefault();
+    removePress();
+    handleClick();
+  }, { passive: false });
+
+  btn.addEventListener('touchcancel', function() {
+    removePress();
+  });
+
+  btn.addEventListener('mousedown', addPress);
+  btn.addEventListener('mouseup', removePress);
+  btn.addEventListener('mouseleave', removePress);
+
+  function handleClick() {
+    playClickSound();
+    setTimeout(function() {
+      goToScreen(screenId);
+      if (onEnter) onEnter();
+    }, 150);
+  }
+
+  btn.addEventListener('click', function() {
+    if ('ontouchstart' in window) return;
+    handleClick();
+  });
+}
+
+setupButton('btn-shilun-img', 'btn-shilun', 'shilun-screen', startShilunText);
+setupButton('btn-wangkan-img', 'btn-wangkan', 'wangkan-screen', null);
+setupButton('btn-miqi-img', 'btn-miqi', 'miqi-screen', initBattle);
+
+// ========== 时轮传闻打字机效果 ==========
+var shilunTexts = [
+  '在这片大陆上，流转着一种古老而神秘的力量——时轮之力。',
+  '世间所有老旧器物、手写文字、旧相片，都会在岁月中沉淀下主人的情绪、秘密与过往片段。',
+  '而古董打字机，是捕捉时轮之力最强的工具。',
+  '凡敲击键盘，便能将隐藏的豪门秘闻、契约真相、家族阴谋，印在特制的复古报纸之上。',
+  '那份报纸，名为——《上流阶层秘闻公报》。',
+  '仅限魔法贵族流通，凡俗民众无法阅读纸上文字，只会看见模糊泛黄的印刷纹路。',
+  '如今，两大顶尖魔法贵族世家——北方银质血脉的冯·哈特曼，与南方绯金血脉的德·罗莎——',
+  '百年世仇，纷争不断。',
+  '所有报刊新闻、秘闻、阴谋，皆围绕两家博弈展开。',
+  '而你，将踏入这场漩涡的中心……'
+];
+
+var shilunIndex = 0;
+var shilunTyping = false;
+var typingTimer = null;
+
+function startShilunText() {
+  shilunIndex = 0;
+  typeWriter('shilun-text', shilunTexts[0], 'shilun-continue');
+}
+
+document.getElementById('shilun-dialog').addEventListener('click', function() {
+  if (shilunTyping) {
+    finishTyping('shilun-text', shilunTexts[shilunIndex], 'shilun-continue');
+  } else {
+    shilunIndex++;
+    if (shilunIndex < shilunTexts.length) {
+      typeWriter('shilun-text', shilunTexts[shilunIndex], 'shilun-continue');
+    }
+  }
+});
+
+var stories = {
+  silver: {
+    title: '银血之冬',
+    texts: [
+      '北境的暴风雪已经持续了三个月。',
+      '冯·哈特曼家族的古堡坐落在冰川之巅，银质血脉的魔法在风雪中闪烁着清冷的光辉。',
+      '老伯爵躺在病榻上，生命如风中残烛。',
+      '"时轮之力告诉我，你必须找到那台遗失的打字机……"老伯爵握住长子的手，声音沙哑。',
+      '"父亲，我会的。"亚历山大·冯·哈特曼子爵垂下眼帘，银灰色的眼眸中闪过一丝复杂的情绪。',
+      '百年前，哈特曼家族凭借银血秘术登上权力巅峰，却也因此与德·罗莎家族结下不解之仇。',
+      '而这台打字机，记录着当年那场不为人知的契约真相。',
+      '雪越下越大，北境的冬天，才刚刚开始……'
+    ]
+  },
+  gold: {
+    title: '绯金之影',
+    texts: [
+      '南方的阳光永远炙热，如同德·罗莎家族的绯金血脉。',
+      '舞会、香槟、丝绸与蕾丝，掩盖着刀光剑影。',
+      '伊莎贝拉·德·罗莎伯爵夫人站在露台上，俯瞰着她的领地。',
+      '"夫人，北方传来消息，老哈特曼快不行了。"管家低声禀报。',
+      '绯金色的眼眸中闪过一丝锐利的光芒，伯爵夫人轻轻晃动着手中的红酒杯。',
+      '"几十年前，他们偷走的东西，该还回来了。"',
+      '德·罗莎家族的崛起，同样始于那台神秘的打字机。',
+      '而如今，时轮再次转动，绯金的阴影，将再次笼罩整个大陆……'
+    ]
+  },
+  towers: {
+    title: '双塔对峙',
+    texts: [
+      '北方的银塔，南方的金塔，遥遥相对。',
+      '两座家族的恩怨，已经延续了整整一百年。',
+      '有人说，最初的仇恨源于一场背叛。',
+      '有人说，是为了争夺时轮之力的秘密。',
+      '也有人说，一切都始于那台传说中的古董打字机。',
+      '《上流阶层秘闻公报》的第一期，便是在那场浩劫中诞生。',
+      '百年来，报纸记录着两家的每一次交锋，每一场阴谋。',
+      '而现在，新的篇章，将由你来书写……'
+    ]
+  }
+};
+
+var storyDetailIndex = 0;
+var storyDetailTyping = false;
+
+function openStory(key) {
+  var story = stories[key];
+  document.getElementById('story-detail-title').textContent = story.title;
+  storyDetailIndex = 0;
+  goToScreen('story-detail-screen');
+  typeWriter('story-detail-text', story.texts[0], 'story-detail-continue');
+}
+
+document.getElementById('story-detail-dialog').addEventListener('click', function() {
+  if (!document.getElementById('story-detail-screen').classList.contains('active')) return;
+  var currentStory = null;
+  var title = document.getElementById('story-detail-title').textContent;
+  for (var key in stories) {
+    if (stories.hasOwnProperty(key) && stories[key].title === title) {
+      currentStory = stories[key];
+      break;
+    }
+  }
+  if (!currentStory) return;
+
+  if (storyDetailTyping) {
+    finishTyping('story-detail-text', currentStory.texts[storyDetailIndex], 'story-detail-continue');
+  } else {
+    storyDetailIndex++;
+    if (storyDetailIndex < currentStory.texts.length) {
+      typeWriter('story-detail-text', currentStory.texts[storyDetailIndex], 'story-detail-continue');
+    }
+  }
+});
+
+function typeWriter(elementId, text, continueId) {
+  var el = document.getElementById(elementId);
+  var cont = document.getElementById(continueId);
+  el.textContent = '';
+  cont.style.display = 'none';
+  var i = 0;
+  var len = text.length;
+  var fontSize = 48;
+  if (len > 80) fontSize = 40;
+  if (len > 100) fontSize = 36;
+  el.style.fontSize = fontSize + 'px';
+
+  if (typingTimer) {
+    clearInterval(typingTimer);
+  }
+
+  if (elementId === 'shilun-text') {
+    shilunTyping = true;
+  } else {
+    storyDetailTyping = true;
+  }
+
+  typingTimer = setInterval(function() {
+    if (i < len) {
+      el.textContent += text.charAt(i);
+      if (text.charAt(i) !== ' ') {
+        playSound('typewriter');
+      }
+      i++;
+    } else {
+      clearInterval(typingTimer);
+      typingTimer = null;
+      if (elementId === 'shilun-text') {
+        shilunTyping = false;
+      } else {
+        storyDetailTyping = false;
+      }
+      cont.style.display = 'block';
+    }
+  }, 60);
+}
+
+function finishTyping(elementId, text, continueId) {
+  if (typingTimer) {
+    clearInterval(typingTimer);
+    typingTimer = null;
+  }
+  var el = document.getElementById(elementId);
+  var cont = document.getElementById(continueId);
+  el.textContent = text;
+  if (elementId === 'shilun-text') {
+    shilunTyping = false;
+  } else {
+    storyDetailTyping = false;
+  }
+  cont.style.display = 'block';
+}
+
+// ========== 秘契卡牌对战 ==========
+var playerHP = 100;
+var playerMaxHP = 100;
+var playerMana = 3;
+var playerMaxMana = 3;
+var playerShield = 0;
+var enemyHP = 100;
+var enemyMaxHP = 100;
+var enemyShield = 0;
+var turn = 1;
+var isPlayerTurn = true;
+var gameEnded = false;
+var handCards = [];
+
+var cardTemplates = [
+  { name: '银血剑', type: 'attack', value: 15, cost: 1, desc: '造成15点伤害' },
+  { name: '冰霜冲击', type: 'attack', value: 22, cost: 2, desc: '造成22点伤害' },
+  { name: '银质护盾', type: 'defense', value: 12, cost: 1, desc: '获得12点护盾' },
+  { name: '寒冰护甲', type: 'defense', value: 20, cost: 2, desc: '获得20点护盾' },
+  { name: '时轮回溯', type: 'mystic', value: 10, cost: 2, desc: '回复10点生命' },
+  { name: '秘契共鸣', type: 'mystic', value: 25, cost: 3, desc: '造成25点伤害' }
+];
+
+function initBattle() {
+  playerHP = 100;
+  playerMana = 3;
+  playerShield = 0;
+  enemyHP = 100;
+  enemyShield = 0;
+  turn = 1;
+  isPlayerTurn = true;
+  gameEnded = false;
+  document.getElementById('game-over').style.display = 'none';
+  document.getElementById('end-turn-btn').disabled = false;
+  document.getElementById('turn-indicator').textContent = '第 1 回合';
+  document.getElementById('battle-log-content').innerHTML = '';
+  updateBattleUI();
+  drawCards(5);
+  addBattleLog('战斗开始！');
+}
+
+function drawCards(count) {
+  handCards = [];
+  var container = document.getElementById('hand-cards');
+  container.innerHTML = '';
+  for (var i = 0; i < count; i++) {
+    var template = cardTemplates[Math.floor(Math.random() * cardTemplates.length)];
+    handCards.push(template);
+    var cardEl = createCardElement(template, i);
+    container.appendChild(cardEl);
+  }
+}
+
+function createCardElement(card, index) {
+  var div = document.createElement('div');
+  div.className = 'card ' + card.type;
+  var html = '<div class="card-cost">' + card.cost + '</div>';
+  html += '<div class="card-name">' + card.name + '</div>';
+  html += '<div class="card-value">' + card.value + '</div>';
+  html += '<div class="card-desc">' + card.desc + '</div>';
+  div.innerHTML = html;
+  div.addEventListener('click', function() {
+    if (!isPlayerTurn || gameEnded) return;
+    playClickSound();
+    playCard(index);
+  });
+  return div;
+}
+
+function playCard(index) {
+  var card = handCards[index];
+  if (!card) return;
+  if (playerMana < card.cost) {
+    addBattleLog('法力不足！');
+    return;
+  }
+
+  playerMana -= card.cost;
+
+  switch(card.type) {
+    case 'attack':
+      playSound('attack');
+      dealDamage('enemy', card.value);
+      addBattleLog('你使用了【' + card.name + '】，造成 ' + card.value + ' 点伤害');
+      break;
+    case 'defense':
+      playSound('defense');
+      playerShield += card.value;
+      addBattleLog('你使用了【' + card.name + '】，获得 ' + card.value + ' 点护盾');
+      break;
+    case 'mystic':
+      playSound('mystic');
+      if (card.name.indexOf('回溯') > -1) {
+        playerHP = Math.min(playerMaxHP, playerHP + card.value);
+        addBattleLog('你使用了【' + card.name + '】，回复 ' + card.value + ' 点生命');
+      } else {
+        dealDamage('enemy', card.value);
+        addBattleLog('你使用了【' + card.name + '】，造成 ' + card.value + ' 点伤害');
+      }
+      break;
+  }
+
+  handCards.splice(index, 1);
+  updateBattleUI();
+  renderHandCards();
+  checkGameEnd();
+}
+
+function dealDamage(target, amount) {
+  if (target === 'enemy') {
+    var actualEnemyDmg = amount;
+    if (enemyShield > 0) {
+      if (enemyShield >= amount) {
+        enemyShield -= amount;
+        actualEnemyDmg = 0;
+      } else {
+        actualEnemyDmg = amount - enemyShield;
+        enemyShield = 0;
+      }
+    }
+    enemyHP = Math.max(0, enemyHP - actualEnemyDmg);
+    showDamageNumber(amount, 'enemy');
+    var enemyArea = document.getElementById('enemy-area');
+    enemyArea.classList.add('shake');
+    setTimeout(function() { enemyArea.classList.remove('shake'); }, 400);
+  } else {
+    var actualDamage = amount;
+    if (playerShield > 0) {
+      if (playerShield >= amount) {
+        playerShield -= amount;
+        actualDamage = 0;
+      } else {
+        actualDamage = amount - playerShield;
+        playerShield = 0;
+      }
+    }
+    playerHP = Math.max(0, playerHP - actualDamage);
+    showDamageNumber(amount, 'player');
+    var playerArea = document.getElementById('player-area');
+    playerArea.classList.add('shake');
+    setTimeout(function() { playerArea.classList.remove('shake'); }, 400);
+  }
+  updateBattleUI();
+}
+
+function showDamageNumber(amount, target) {
+  var num = document.createElement('div');
+  num.className = 'damage-number ' + (target === 'enemy' ? 'enemy-dmg' : 'player-dmg');
+  num.textContent = '-' + amount;
+  var battleArea = document.getElementById('battle-area');
+  if (target === 'enemy') {
+    num.style.top = '140px';
+  } else {
+    num.style.bottom = '420px';
+  }
+  num.style.left = '50%';
+  num.style.transform = 'translateX(-50%)';
+  battleArea.appendChild(num);
+  setTimeout(function() { num.remove(); }, 1000);
+}
+
+function renderHandCards() {
+  var container = document.getElementById('hand-cards');
+  container.innerHTML = '';
+  for (var i = 0; i < handCards.length; i++) {
+    container.appendChild(createCardElement(handCards[i], i));
+  }
+}
+
+function endTurn() {
+  if (!isPlayerTurn || gameEnded) return;
+  isPlayerTurn = false;
+  document.getElementById('end-turn-btn').disabled = true;
+  addBattleLog('--- 敌方回合 ---');
+  setTimeout(function() {
+    enemyAction();
+  }, 800);
+}
+
+function enemyAction() {
+  var actions = ['attack', 'attack', 'attack', 'defense', 'mystic'];
+  var action = actions[Math.floor(Math.random() * actions.length)];
+  var value = 0;
+
+  switch(action) {
+    case 'attack':
+      playSound('attack');
+      value = 10 + Math.floor(Math.random() * 15);
+      dealDamage('player', value);
+      addBattleLog('敌方使用了绯金之刃，造成 ' + value + ' 点伤害');
+      break;
+    case 'defense':
+      playSound('defense');
+      enemyShield += 15;
+      addBattleLog('敌方使用了绯金护盾，获得 15 点护盾');
+      break;
+    case 'mystic':
+      playSound('mystic');
+      value = 15 + Math.floor(Math.random() * 10);
+      dealDamage('player', value);
+      addBattleLog('敌方使用了秘术·绯炎，造成 ' + value + ' 点伤害');
+      break;
+  }
+
+  if (checkGameEnd()) return;
+
+  setTimeout(function() {
+    turn++;
+    isPlayerTurn = true;
+    playerMana = playerMaxMana;
+    if (turn > 3) {
+      playerMana = Math.min(playerMaxMana + 1, 5);
+      playerMaxMana = Math.min(playerMaxMana + 1, 5);
+    }
+    document.getElementById('turn-indicator').textContent = '第 ' + turn + ' 回合';
+    document.getElementById('end-turn-btn').disabled = false;
+    drawCards(5);
+    playerShield = 0;
+    addBattleLog('--- 你的回合 ---');
+    updateBattleUI();
+  }, 1000);
+}
+
+function checkGameEnd() {
+  if (enemyHP <= 0) {
+    gameEnded = true;
+    playSound('win');
+    document.getElementById('game-over-text').textContent = '胜 利';
+    document.getElementById('game-over-text').className = 'game-over-text win';
+    document.getElementById('game-over').style.display = 'flex';
+    document.getElementById('end-turn-btn').disabled = true;
+    addBattleLog('你获得了胜利！');
+    return true;
+  }
+  if (playerHP <= 0) {
+    gameEnded = true;
+    playSound('lose');
+    document.getElementById('game-over-text').textContent = '失 败';
+    document.getElementById('game-over-text').className = 'game-over-text lose';
+    document.getElementById('game-over').style.display = 'flex';
+    document.getElementById('end-turn-btn').disabled = true;
+    addBattleLog('你失败了……');
+    return true;
+  }
+  return false;
+}
+
+function updateBattleUI() {
+  document.getElementById('enemy-hp-bar').style.width = (enemyHP / enemyMaxHP * 100) + '%';
+  document.getElementById('enemy-hp-text').textContent = enemyHP + ' / ' + enemyMaxHP;
+  document.getElementById('player-hp-bar').style.width = (playerHP / playerMaxHP * 100) + '%';
+  document.getElementById('player-hp-text').textContent = playerHP + ' / ' + playerMaxHP;
+  document.getElementById('player-mana-bar').style.width = (playerMana / playerMaxMana * 100) + '%';
+  document.getElementById('player-mana-text').textContent = playerMana + ' / ' + playerMaxMana;
+}
+
+function addBattleLog(text) {
+  var log = document.getElementById('battle-log-content');
+  var p = document.createElement('div');
+  p.style.marginBottom = '10px';
+  p.textContent = text;
+  log.appendChild(p);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ========== 响应式缩放 ==========
+function resizeGame() {
+  var container = document.getElementById('game-container');
+  var isPortrait = window.innerHeight > window.innerWidth;
+  var scale;
+
+  if (isPortrait) {
+    scale = Math.min(window.innerHeight / 1920, window.innerWidth / 1080);
+    container.style.transform = 'translate(-50%, -50%) rotate(90deg) scale(' + scale + ')';
+  } else {
+    scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    container.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+  }
+}
+
+window.addEventListener('resize', resizeGame);
+window.addEventListener('orientationchange', function() {
+  setTimeout(resizeGame, 100);
+});
+
+// 从存档恢复游戏状态
+function restoreFromSave(saveData) {
+  if (!saveData) return false;
+  playerName = saveData.playerName || '玩家';
+  dialoguePhase = saveData.tutorialCompleted ? 10 : 0;
+  handShown = saveData.handShown || false;
+  
+  if (saveData.tutorialCompleted) {
+    // 教程已完成：直接进入主界面，显示手和素材纸
+    startMainMenu(true);
+    if (handShown) {
+      // 直接显示手和素材纸（不动画）
+      var hand = document.getElementById('char-hand');
+      var paper = document.getElementById('paper-material');
+      var paperHitbox = document.getElementById('paper-material-hitbox');
+      var handHitbox = document.getElementById('char-hand-hitbox');
+      if (hand) hand.classList.add('show');
+      if (paper) paper.classList.add('show');
+      if (paperHitbox) paperHitbox.classList.add('show');
+      if (handHitbox) handHitbox.classList.add('show');
+    }
+    return true;
+  }
+  return false;
+}
+
+// ========== 初始化 ==========
+resizeGame();
+(function initGame() {
+  var saveData = loadGame();
+  if (saveData && saveData.tutorialCompleted) {
+    // 有存档且教程已完成：直接恢复
+    restoreFromSave(saveData);
+  } else {
+    // 无存档或教程未完成：正常启动
+    startReminder();
+  }
+})();
+</script>
+</body>
+</html>
